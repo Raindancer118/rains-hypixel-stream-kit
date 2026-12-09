@@ -88,6 +88,17 @@ public final class StatsScreen extends Screen {
 		return this;
 	}
 
+	/** Opens the map tab on the next storey up from the one you stand on. */
+	public StatsScreen withNextFloor() {
+		if (mapView == null) {
+			mapView = new MapView(mod, mod.blockTextures());
+		}
+		if (mapView.map() != null) {
+			mapView.nextFloor(mapView.map());
+		}
+		return this;
+	}
+
 	public Page page() {
 		return page;
 	}

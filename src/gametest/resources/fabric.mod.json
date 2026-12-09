@@ -6,7 +6,8 @@
 	"environment": "client",
 	"entrypoints": {
 		"fabric-client-gametest": [
-			"de.raindancer118.streamkit.gametest.StreamKitStartupTest"
+			"de.raindancer118.streamkit.gametest.StreamKitStartupTest",
+			"de.raindancer118.streamkit.gametest.RealMapPreviewTest"
 		]
 	},
 	"depends": {
