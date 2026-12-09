@@ -30,8 +30,11 @@ body {
 .map { position: relative; overflow: hidden; background: rgba(0, 0, 0, 0.3); }
 .map img { position: absolute; image-rendering: pixelated; }
 .map img:not([src]) { display: none; }
-.mark, .you, .room { position: absolute; }
-.room { transform: translate(-50%, -50%); text-shadow: var(--u) var(--u) 0 #3f3f3f; }
+.mark, .you, .room, .gutter, .lines { position: absolute; }
+.lines { left: 0; top: 0; pointer-events: none; }
+.gutter { top: 0; bottom: 0; background: rgba(16, 0, 16, 0.94); }
+.room { line-height: calc(9 * var(--u)); text-shadow: var(--u) var(--u) 0 #3f3f3f; }
+.mark.anchor { background: #fff; width: calc(2 * var(--u)); height: calc(2 * var(--u)); margin: calc(-1 * var(--u)); }
 .mark { width: calc(3 * var(--u)); height: calc(3 * var(--u)); margin: calc(-1.5 * var(--u)); outline: var(--u) solid #000; }
 .mark.spawn { background: #ff5555; width: calc(2 * var(--u)); height: calc(2 * var(--u)); margin: calc(-1 * var(--u)); }
 .you { width: calc(5 * var(--u)); height: calc(6 * var(--u)); margin: calc(-3 * var(--u)) calc(-2.5 * var(--u)); background: #fff; clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%); }

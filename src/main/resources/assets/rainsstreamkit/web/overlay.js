@@ -104,13 +104,18 @@ function renderMap() {
 	const span = follow > 0 ? follow * 2 : Math.max(v.width, v.height);
 	const cx = follow > 0 ? m.you.x : v.minX + v.width / 2, cz = follow > 0 ? m.you.z : v.minZ + v.height / 2;
 	const ppb = size / span, ox = cx - span / 2, oz = cz - span / 2;
-	const at = (x, z) => `left:${((x - ox) * ppb).toFixed(1)}px;top:${((z - oz) * ppb).toFixed(1)}px`;
+	// Room names stand in a column on each side of the map, joined to their room by a line.
+	const rooms = m.rooms || [];
+	const gutter = rooms.length ? Math.ceil(Math.max(...rooms.map(r => textWidth(r.name)))) + 6 * U : 0;
+	const sx = x => gutter + (x - ox) * ppb, sz = z => (z - oz) * ppb;
+	const at = (x, z) => `left:${sx(x).toFixed(1)}px;top:${sz(z).toFixed(1)}px`;
 
 	const floors = m.floors || [];
 	const storey = floors.length > 1 ? ` §7Floor ${floors.indexOf(m.floor) + 1}` : "";
 	document.getElementById("maptitle").innerHTML = mc(`§f${m.name}${storey}`);
 	const box = document.getElementById("map");
-	box.style.width = box.style.height = size + "px";
+	box.style.width = size + 2 * gutter + "px";
+	box.style.height = size + "px";
 
 	// As many texture pixels per block as the source shows, rounded down to a power of two: more would only
 	// shimmer when scaled down, and a small PNG reloads cheaply.
@@ -127,24 +132,58 @@ function renderMap() {
 	}
 	img.setAttribute("style", `${at(v.minX, v.minZ)};width:${v.width * ppb}px;height:${v.height * ppb}px`);
 
-	const marks = (m.rooms || []).map(r => `<b class="room" style="${at(r.x, r.z)}">${esc(r.name)}</b>`)
-		.concat((m.windows || []).concat(m.spawns || []).map(s => `<i class="mark spawn" style="${at(s.x, s.z)}"></i>`))
+	const marks = (m.windows || []).concat(m.spawns || []).map(s => `<i class="mark spawn" style="${at(s.x, s.z)}"></i>`)
 		.concat((m.markers || []).map(k => `<i class="mark" style="${at(k.x + 0.5, k.z + 0.5)};background:${hex(MARK[k.kind] ?? 0xffffff)}"></i>`));
 	marks.push(`<i class="you" style="${at(m.you.x, m.you.z)};transform:rotate(${m.you.yaw + 180}deg)"></i>`);
+	marks.push(...callouts(rooms, sx, sz, gutter, size));
 	document.getElementById("marks").innerHTML = marks.join("");
-	// Room names that would cover each other step a line down or up, like on the in-game map.
-	const taken = [];
-	for (const el of document.querySelectorAll("#marks .room")) {
-		const r = el.getBoundingClientRect();
-		for (const step of [0, 1, -1, 2, -2, 3, -3]) {
-			const dy = step * r.height;
-			if (!taken.some(t => r.left < t.right && t.left < r.right && r.top + dy < t.bottom && t.top < r.bottom + dy)) {
-				if (dy) el.style.top = `${parseFloat(el.style.top) + dy}px`;
-				taken.push({ left: r.left, right: r.right, top: r.top + dy, bottom: r.bottom + dy });
-				break;
-			}
-		}
+}
+
+/** Each room's name in the column on its side, stacked in the order of the rooms so the lines never cross. */
+function callouts(rooms, sx, sz, gutter, size) {
+	if (!rooms.length) return [];
+	const line = 9 * U, w = size + 2 * gutter;
+	const sides = [[], []];
+	for (const r of rooms) {
+		const x = sx(r.x), y = sz(r.z);
+		if (x < gutter || x > gutter + size || y < 0 || y > size) continue;
+		sides[x < w / 2 ? 0 : 1].push({ name: r.name, x, y });
 	}
+	const out = [`<i class="gutter" style="left:0;width:${gutter - 2 * U}px"></i>`, `<i class="gutter" style="right:0;width:${gutter - 2 * U}px"></i>`];
+	let svg = "";
+	sides.forEach((list, side) => {
+		const tops = stack(list.map(a => a.y), line, U, size - U);
+		const edge = side === 0 ? gutter - 2 * U : gutter + size + 2 * U;
+		list.forEach((a, i) => {
+			const ly = tops[i] + line / 2;
+			svg += `<line x1="${edge + U}" y1="${ly + U}" x2="${a.x + U}" y2="${a.y + U}" stroke="#000"/>`
+				+ `<line x1="${edge}" y1="${ly}" x2="${a.x}" y2="${a.y}" stroke="#e0e0e0"/>`;
+			out.push(`<i class="mark anchor" style="left:${a.x}px;top:${a.y}px"></i>`);
+			out.push(`<b class="room ${side ? "east" : "west"}" style="${side ? "left" : "right"}:${side ? edge + 2 * U : w - edge + 2 * U}px;top:${tops[i]}px">${esc(a.name)}</b>`);
+		});
+	});
+	out.unshift(`<svg class="lines" width="${w}" height="${size}" stroke-width="${U}">${svg}</svg>`);
+	return out;
+}
+
+/** Tops for labels a line high near these heights: in their order, apart by a line, inside [top, bottom]. */
+function stack(anchors, line, top, bottom) {
+	const order = anchors.map((_, i) => i).sort((a, b) => anchors[a] - anchors[b] || a - b);
+	const y = new Array(anchors.length);
+	let prev = -Infinity;
+	for (const i of order) prev = y[i] = Math.max(anchors[i] - line / 2, top, prev + line);
+	let next = bottom;
+	for (let k = order.length - 1; k >= 0; k--) {
+		const i = order[k];
+		next = y[i] = Math.max(top, Math.min(y[i], next - line));
+	}
+	return y;
+}
+
+const measure = document.createElement("canvas").getContext("2d");
+function textWidth(text) {
+	measure.font = `${8 * U}px Monocraft, monospace`;
+	return measure.measureText(text).width;
 }
 
 let recapShownFor = null;
