@@ -354,19 +354,36 @@ def sniper():
 
 
 def rocket_launcher():
-    olive, red = 0x55603F, 0xB03A2E
+    # an RPG-7: onion warhead on a thin steel tube, wooden heat guards, two grips, side optic, flared exhaust
+    olive, wood = 0x59623A, 0x8A4F2A
     g = Gun("rocket_launcher", "Rocket Launcher")
-    g.box((6.4, 9, -2), (9.6, 12.2, 14), "paint", olive, name="tube")
-    g.box((6.1, 8.7, -2.6), (9.9, 12.5, -0.6), "metal", DARK, name="front ring")
-    g.box((6.1, 8.7, 12.6), (9.9, 12.5, 14.6), "metal", DARK, name="rear ring")
-    g.box((6.45, 9.05, 5), (9.55, 12.15, 6), "paint", 0xD8C25A, name="stripe")
-    g.box((7, 9.6, -4.4), (9, 11.6, -2.6), "paint", red, name="warhead")
-    g.box((7.5, 10.1, -5.6), (8.5, 11.1, -4.4), "metal", DARK, name="warhead tip")
-    g.box((9.6, 10.6, 3), (10.8, 12.4, 6), "metal", BLACK, name="sight box")
-    g.box((10.8, 11.1, 3.3), (10.85, 12.0, 4.2), "lens", 0xC0392B, name="sight lens")
-    g.box((7.3, 5.6, 7.8), (8.7, 9, 9.2), "grip", GRIPC, rot=("x", -22.5, (8, 9, 8.5)), name="grip")
-    g.box((7.3, 6.2, 2.6), (8.7, 9, 3.8), "grip", GRIPC, name="front grip")
-    g.box((7.55, 7.6, 6.2), (8.45, 8.5, 7.8), "metal", BLACK, name="trigger guard")
+
+    def ring(z1, z2, r, material, colour, name, cy=10.6):
+        g.box((8 - r, cy - r, z1), (8 + r, cy + r, z2), material, colour, name=name)
+
+    ring(-12.6, -11.6, 0.4, "metal", STEEL, "fuze")
+    ring(-11.6, -10.6, 0.9, "paint", olive, "nose")
+    ring(-10.6, -9.4, 1.5, "paint", olive, "ogive")
+    ring(-9.4, -7.4, 2.1, "paint", olive, "warhead")
+    ring(-7.4, -6.2, 1.6, "paint", olive, "warhead taper")
+    ring(-6.2, -5.2, 1.0, "paint", olive, "warhead base")
+    ring(-5.2, -2.2, 0.6, "metal", BLACK, "motor")
+    ring(-2.6, -1.4, 1.3, "metal", BLACK, "muzzle")
+    ring(-1.4, 14, 1.1, "metal", DARK, "tube")
+    ring(1.2, 5.4, 1.45, "wood", wood, "front heat guard")
+    ring(5.4, 6.0, 1.3, "metal", BLACK, "guard band")
+    ring(6.0, 10.4, 1.45, "wood", wood, "rear heat guard")
+    ring(14, 15.4, 1.4, "metal", DARK, "venturi")
+    ring(15.4, 16.6, 1.8, "metal", DARK, "exhaust")
+    ring(16.6, 17.6, 2.2, "metal", BLACK, "exhaust bell")
+    g.box((7.75, 11.7, -1.2), (8.25, 12.7, -0.6), "metal", BLACK, name="front sight")
+    g.box((7.6, 12.05, 5.4), (8.4, 12.6, 6.0), "metal", BLACK, name="rear sight")
+    g.box((9.45, 10.9, 3.2), (10.9, 12.5, 7.4), "metal", BLACK, name="optic")
+    g.box((9.6, 11.05, 3.15), (10.75, 12.35, 3.2), "lens", 0x2A8FB8, name="optic lens")
+    g.box((9.55, 11.0, 7.4), (10.8, 12.4, 8.4), "rubber", BLACK, name="optic eyecup")
+    g.box((7.35, 6.2, 3.6), (8.65, 9.5, 4.9), "grip", GRIPC, rot=("x", -22.5, (8, 9.5, 4.25)), name="grip")
+    g.box((7.55, 7.7, 2.2), (8.45, 8.3, 3.6), "metal", BLACK, name="trigger guard")
+    g.box((7.35, 6.4, 8.2), (8.65, 9.5, 9.5), "grip", GRIPC, rot=("x", -22.5, (8, 9.5, 8.85)), name="rear grip")
     return g
 
 
