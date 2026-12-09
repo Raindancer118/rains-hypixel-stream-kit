@@ -4,8 +4,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Hypixel plays one sound for every gun ({@code fireworks.largeblast}) and starts each reload with a low horse
- * gallop. Both are given to whoever stands where they play, and swapped for that gun's own sound.
+ * Hypixel's shot sounds, measured in real games: pistol and practice gun a high iron golem hurt, rifle a high
+ * {@code fireworks.largeblast}, sniper a low firework blast_far. Each reload starts with a low horse gallop. Both are
+ * given to whoever stands where they play, and swapped for that gun's own sound.
  */
 public final class GunSounds {
 	public static final Set<String> SHOT_EVENTS = Set.of("gun.pistol", "gun.rifle", "gun.sniper", "gun.shotgun",
@@ -24,7 +25,9 @@ public final class GunSounds {
 
 	/** The sound to play instead, or null to keep the original. */
 	public static Play replace(String sound, float pitch, double x, double y, double z, List<Shooter> shooters) {
-		boolean shot = sound.endsWith(":fireworks.largeblast");
+		boolean shot = sound.endsWith(":fireworks.largeblast")
+				|| sound.endsWith(":entity.iron_golem.hurt") && pitch > 2f
+				|| sound.endsWith(":entity.firework_rocket.blast_far") && pitch < 0.75f;
 		boolean reload = sound.endsWith(":entity.horse.gallop") && pitch < 0.75f;
 		if (!shot && !reload) {
 			return null;

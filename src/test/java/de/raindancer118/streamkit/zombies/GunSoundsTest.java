@@ -25,6 +25,27 @@ class GunSoundsTest {
 	}
 
 	@Test
+	void everyGunsOwnHypixelShotIsRecognised() {
+		// measured in real games: pistol and practice gun, rifle, sniper
+		assertThat(shot("minecraft:entity.iron_golem.hurt", SHOT_PITCH, "pistol")).isEqualTo("rainsstreamkit:gun.pistol");
+		assertThat(shot("minecraft:fireworks.largeblast", SHOT_PITCH, "rifle")).isEqualTo("rainsstreamkit:gun.rifle");
+		assertThat(shot("minecraft:entity.firework_rocket.blast_far", RELOAD_PITCH, "sniper")).isEqualTo("rainsstreamkit:gun.sniper");
+	}
+
+	@Test
+	void realGolemsAndTheFlamethrowersFlameStay() {
+		assertThat(shot("minecraft:entity.iron_golem.hurt", 1f, "pistol")).isNull();
+		assertThat(shot("minecraft:entity.firework_rocket.blast_far", 1f, "sniper")).isNull();
+		// a flame sound every four ticks while it burns: Hypixel's own fits better than a shot
+		assertThat(shot("minecraft:block.fire.ambient", 2f, "flamethrower")).isNull();
+	}
+
+	private static String shot(String sound, float pitch, String gun) {
+		GunSounds.Play play = GunSounds.replace(sound, pitch, 0, 64, 0, List.of(new Shooter(gun, 0, 64, 0, true)));
+		return play == null ? null : play.event();
+	}
+
+	@Test
 	void theLowGallopIsAReloadMatchedToTheKindOfGun() {
 		assertThat(reload("pistol")).isEqualTo("rainsstreamkit:reload.mag");
 		assertThat(reload("rifle")).isEqualTo("rainsstreamkit:reload.rifle");

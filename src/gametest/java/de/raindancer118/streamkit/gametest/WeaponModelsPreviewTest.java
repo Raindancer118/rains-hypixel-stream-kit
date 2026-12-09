@@ -11,9 +11,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.item.MissingItemModel;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
@@ -121,6 +123,13 @@ public class WeaponModelsPreviewTest implements FabricClientGameTest {
 			}
 			if (mod.recoil().kick(1f) <= 0) {
 				throw new AssertionError("The own shot did not kick the gun back");
+			}
+			// the sniper's real shot comes as a registry sound, not a direct one
+			ClientboundSoundPacket far = new ClientboundSoundPacket(
+					BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.FIREWORK_ROCKET_BLAST_FAR),
+					SoundSource.MASTER, eye.x, eye.y, eye.z, 1f, 0.4920635f, 0L);
+			if (!mod.gunSound(far)) {
+				throw new AssertionError("The sniper's registry shot sound was not replaced");
 			}
 		});
 		// a frozen test frame has no partial tick: one tick in, the kick is at its peak
