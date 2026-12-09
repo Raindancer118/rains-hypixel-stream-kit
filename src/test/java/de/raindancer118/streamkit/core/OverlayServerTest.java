@@ -41,8 +41,10 @@ class OverlayServerTest {
 			assertThat(get(server, "/").body()).contains("Browser Source").contains("\"stats\"");
 			assertThat(get(server, "/assets/overlay.css").statusCode()).isEqualTo(200);
 			assertThat(get(server, "/assets/overlay.js").statusCode()).isEqualTo(200);
-			assertThat(get(server, "/assets/BarlowCondensed-SemiBold.ttf").headers().firstValue("Content-Type")).contains("font/ttf");
+			assertThat(get(server, "/assets/Monocraft.ttf").headers().firstValue("Content-Type")).contains("font/ttf");
 			assertThat(get(server, "/api/state").body()).contains("\"round\":7");
+			hub.setDemo(zombies);
+			assertThat(get(server, "/api/demo").body()).contains("\"round\":7");
 		}
 	}
 

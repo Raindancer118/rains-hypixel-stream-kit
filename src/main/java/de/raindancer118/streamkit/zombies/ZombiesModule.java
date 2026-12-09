@@ -1,6 +1,8 @@
 package de.raindancer118.streamkit.zombies;
 
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import de.raindancer118.streamkit.core.ClipDirector;
 import de.raindancer118.streamkit.core.Config;
 import de.raindancer118.streamkit.core.Files2;
@@ -16,7 +18,10 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.concurrent.Executor;
 import java.util.function.LongSupplier;
@@ -50,6 +55,8 @@ public final class ZombiesModule {
 	private boolean finished;
 	private boolean dirty;
 	private long lastPublish;
+	private volatile JsonObject lastGame;
+	private volatile JsonObject current;
 
 	public ZombiesModule(Path dir, StateHub hub, ClipDirector clips, Supplier<Config> config, Executor io, LongSupplier clock) {
 		this.dir = dir;
@@ -60,6 +67,33 @@ public final class ZombiesModule {
 		this.clock = clock;
 		this.bests = new PersonalBests(dir.resolve("bests.json"));
 		this.recorder = new Recorder(dir.resolve("recordings"));
+		this.lastGame = readJson(dir.resolve("last-game.json"));
+		hub.setDemo(demo());
+	}
+
+	/** The bundled sample game with its views, so ?demo shows exactly what a real game would. */
+	static JsonObject demo() {
+		try (var in = ZombiesModule.class.getResourceAsStream("/assets/rainsstreamkit/web/demo.json")) {
+			if (in == null) {
+				return new JsonObject();
+			}
+			JsonObject sample = JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+			JsonObject z = sample.getAsJsonObject("zombies");
+			JsonObject ended = z.deepCopy();
+			ended.addProperty("ended", true);
+			JsonObject views = new JsonObject();
+			views.add("stats", Boards.stats(z, java.util.Set.of()).json());
+			views.add("splits", Boards.splits(z, 8).json());
+			views.add("weapons", Boards.weapons(z).json());
+			com.google.gson.JsonArray tip = new com.google.gson.JsonArray();
+			Boards.tooltip(ended).forEach(tip::add);
+			views.add("recap", tip);
+			z.add("views", views);
+			sample.getAsJsonObject("session").add("board", Boards.session(sample.getAsJsonObject("session")).json());
+			return sample;
+		} catch (IOException | RuntimeException e) {
+			return new JsonObject();
+		}
 	}
 
 	public void ownName(String name) {
@@ -180,9 +214,40 @@ public final class ZombiesModule {
 		hub.put("session", session.json());
 	}
 
-	/** The live snapshot for the in-game HUD, or null outside a game. */
+	/** The running game as last published (at most 250 ms old), or null outside a running game. */
 	public JsonObject live() {
-		return game != null && game.started() ? snapshot() : null;
+		return inGame() ? current : null;
+	}
+
+	/** The final snapshot of the last finished game, also across restarts, or null. */
+	public JsonObject lastGame() {
+		return lastGame;
+	}
+
+	/** Up to {@code limit} finished games from games.jsonl, newest first. Reads the file; call it off the hot path. */
+	public List<JsonObject> history(int limit) {
+		Path file = dir.resolve("games.jsonl");
+		if (!Files.exists(file)) {
+			return List.of();
+		}
+		List<String> lines;
+		try {
+			lines = Files.readAllLines(file);
+		} catch (IOException e) {
+			return List.of();
+		}
+		List<JsonObject> games = new ArrayList<>();
+		for (int i = lines.size() - 1; i >= 0 && games.size() < limit; i--) {
+			JsonObject game = parse(lines.get(i));
+			if (game != null) {
+				games.add(game);
+			}
+		}
+		return Collections.unmodifiableList(games);
+	}
+
+	public Map<String, PersonalBests.Run> bests() {
+		return bests.all();
 	}
 
 	public Path latestRecap() {
@@ -229,6 +294,16 @@ public final class ZombiesModule {
 		o.addProperty("player", me);
 		o.addProperty("newBest", pb == null ? finished : game.round() > pb.bestRound()
 				|| (finished && game.won() && !pb.won() && game.round() == pb.bestRound()));
+		JsonObject views = new JsonObject();
+		views.add("stats", Boards.stats(o, config.get().hiddenLines).json());
+		views.add("splits", Boards.splits(o, 8).json());
+		views.add("weapons", Boards.weapons(o).json());
+		if (finished) {
+			com.google.gson.JsonArray tip = new com.google.gson.JsonArray();
+			Boards.tooltip(o).forEach(tip::add);
+			views.add("recap", tip);
+		}
+		o.add("views", views);
 		return o;
 	}
 
@@ -236,7 +311,8 @@ public final class ZombiesModule {
 		lastPublish = clock.getAsLong();
 		dirty = false;
 		if (game != null && game.started()) {
-			hub.put("zombies", snapshot());
+			current = snapshot();
+			hub.put("zombies", current);
 		}
 	}
 
@@ -255,6 +331,7 @@ public final class ZombiesModule {
 			requestClip("win", "Won " + g.map() + " on " + g.difficulty(), 2_000);
 		}
 		JsonObject snap = snapshot();
+		current = snap;
 		hub.put("zombies", snap);
 		session.add(g);
 		hub.put("session", session.json());
@@ -265,20 +342,15 @@ public final class ZombiesModule {
 		}
 		bests.offer(g.map(), g.difficulty(), g.round(), g.durationMs(), g.won(), reached);
 
-		JsonObject record = new JsonObject();
-		record.addProperty("date", LocalDateTime.now().toString());
-		record.addProperty("map", g.map());
-		record.addProperty("difficulty", g.difficulty());
-		record.addProperty("round", g.round());
-		record.addProperty("won", g.won());
-		record.addProperty("durationMs", g.durationMs());
-		record.add("gold", snap.get("gold"));
-		record.add("accuracy", snap.get("accuracy"));
-		record.add("survival", snap.get("survival"));
+		JsonObject record = snap.deepCopy();
+		record.remove("views");
+		record.addProperty("date", LocalDateTime.now().withNano(0).toString());
+		lastGame = record;
 		boolean png = config.get().recapPng;
 		io.execute(() -> {
 			try {
 				Files2.appendLine(dir.resolve("games.jsonl"), record.toString());
+				Files2.writeAtomically(dir.resolve("last-game.json"), record.toString());
 				if (png) {
 					writeRecap(snap);
 				}
@@ -300,5 +372,22 @@ public final class ZombiesModule {
 		JsonObject event = new JsonObject();
 		event.addProperty("url", "/files/recaps/" + name);
 		hub.event("recap", event);
+	}
+
+	private static JsonObject readJson(Path file) {
+		try {
+			return Files.exists(file) ? parse(Files.readString(file)) : null;
+		} catch (IOException e) {
+			return null;
+		}
+	}
+
+	private static JsonObject parse(String text) {
+		try {
+			var element = JsonParser.parseString(text);
+			return element.isJsonObject() ? element.getAsJsonObject() : null;
+		} catch (JsonParseException e) {
+			return null;
+		}
 	}
 }

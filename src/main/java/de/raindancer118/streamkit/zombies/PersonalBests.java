@@ -45,6 +45,11 @@ public final class PersonalBests {
 		return runs.get(key(map, difficulty));
 	}
 
+	/** Every best, keyed "map | difficulty", in the order they were first set. */
+	public synchronized Map<String, Run> all() {
+		return new LinkedHashMap<>(runs);
+	}
+
 	/** Records the run if it is the new best; returns whether it was. */
 	public synchronized boolean offer(String map, String difficulty, int round, long durationMs, boolean won, long[] reached) {
 		String key = key(map, difficulty);

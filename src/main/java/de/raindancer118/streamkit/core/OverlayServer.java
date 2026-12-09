@@ -57,6 +57,7 @@ public final class OverlayServer implements AutoCloseable {
 		server.createContext("/", this::page);
 		server.createContext("/api/state", ex -> send(ex, 200, "application/json", hub.state().toString().getBytes(StandardCharsets.UTF_8)));
 		server.createContext("/api/events", this::events);
+		server.createContext("/api/demo", ex -> send(ex, 200, "application/json", hub.demo().toString().getBytes(StandardCharsets.UTF_8)));
 		server.createContext("/files/", this::file);
 		server.start();
 		// Keeps OBS's browser from timing out an idle stream between games.

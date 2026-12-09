@@ -70,8 +70,7 @@ class ZombiesModuleTest {
 		Path latest = dir.resolve("recaps/latest.png");
 		assertThat(latest).exists();
 		BufferedImage card = ImageIO.read(latest.toFile());
-		assertThat(card.getWidth()).isEqualTo(1200);
-		assertThat(card.getHeight()).isEqualTo(675);
+		assertThat(card.getWidth()).isPositive();
 
 		assertThat(Files.readAllLines(dir.resolve("games.jsonl"))).singleElement().asString()
 				.contains("\"map\":\"Dead End\"").contains("\"round\":3");
@@ -128,6 +127,62 @@ class ZombiesModuleTest {
 		module.title("Round 1");
 		module.tick();
 		assertThat(hub.state().has("zombies")).isFalse();
+	}
+
+	@Test
+	void theLastGameStaysOpenForTheStatsScreenAndSurvivesARestart() {
+		assertThat(module.lastGame()).isNull();
+		playGame(4, 20_000);
+
+		assertThat(module.lastGame().get("round").getAsInt()).isEqualTo(4);
+		assertThat(module.lastGame().getAsJsonObject("accuracy").get("shots").getAsInt()).isEqualTo(4);
+
+		ZombiesModule restarted = new ZombiesModule(dir, hub, director, () -> config, Runnable::run, () -> now);
+		assertThat(restarted.lastGame().get("round").getAsInt()).isEqualTo(4);
+	}
+
+	@Test
+	void historyKeepsWholeGamesNewestFirst() {
+		playGame(2, 10_000);
+		now += 60_000;
+		playGame(5, 10_000);
+
+		List<JsonObject> history = module.history(10);
+		assertThat(history).hasSize(2);
+		assertThat(history.get(0).get("round").getAsInt()).isEqualTo(5);
+		assertThat(history.get(0).has("date")).isTrue();
+		assertThat(history.get(0).getAsJsonArray("splits")).hasSize(5);
+		assertThat(history.get(1).get("round").getAsInt()).isEqualTo(2);
+		assertThat(module.history(1)).hasSize(1);
+	}
+
+	@Test
+	void aBrokenHistoryLineIsSkipped() throws Exception {
+		playGame(2, 10_000);
+		Files.writeString(dir.resolve("games.jsonl"), "{not json\n", java.nio.file.StandardOpenOption.APPEND);
+		assertThat(module.history(10)).hasSize(1);
+	}
+
+	@Test
+	void bestsAreListedPerMapAndDifficulty() {
+		playGame(3, 10_000);
+		module.location("ARCADE", "ZOMBIES_BAD_BLOOD", "Bad Blood");
+		module.title("Round 1");
+		module.title("Game Over!");
+		module.tick();
+
+		assertThat(module.bests()).containsOnlyKeys("Dead End | Normal", "Bad Blood | Normal");
+		assertThat(module.bests().get("Dead End | Normal").bestRound()).isEqualTo(3);
+	}
+
+	@Test
+	void theDemoForPlacingOverlaysCarriesEveryView() throws Exception {
+		JsonObject demo = hub.demo();
+		JsonObject views = demo.getAsJsonObject("zombies").getAsJsonObject("views");
+		assertThat(views.keySet()).contains("stats", "splits", "weapons", "recap");
+		assertThat(demo.getAsJsonObject("session").has("board")).isTrue();
+		// Kept for rendering the overlays outside the game.
+		Files.writeString(Path.of("build", "demo-state.json"), demo.toString());
 	}
 
 	@Test

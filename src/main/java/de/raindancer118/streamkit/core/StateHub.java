@@ -13,6 +13,7 @@ import java.util.function.Consumer;
 public final class StateHub {
 	private final JsonObject state = new JsonObject();
 	private final List<Consumer<String>> listeners = new CopyOnWriteArrayList<>();
+	private volatile JsonObject demo = new JsonObject();
 
 	public void put(String key, JsonObject value) {
 		String frame;
@@ -42,6 +43,15 @@ public final class StateHub {
 		listener.accept(first);
 		listeners.add(listener);
 		return () -> listeners.remove(listener);
+	}
+
+	/** Sample state for placing the sources in OBS ({@code ?demo}), built by the modules from canned games. */
+	public void setDemo(JsonObject sample) {
+		demo = sample.deepCopy();
+	}
+
+	public JsonObject demo() {
+		return demo.deepCopy();
 	}
 
 	public int listeners() {
