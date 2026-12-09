@@ -89,6 +89,9 @@ public class StreamKitStartupTest implements FabricClientGameTest {
 				z.chat(client.getUser().getName() + " revived Alpha_Bravo!");
 				z.chat("You found Zombie Zapper in the Lucky Chest! You have 10s to claim it before it disappears!");
 			});
+			// Real packets for the recording: a sound and a slot update, as Hypixel sends for every shot.
+			world.getServer().runCommand("playsound minecraft:entity.generic.explode master @a");
+			world.getServer().runCommand("give @a minecraft:stone_hoe");
 			context.waitTicks(20);
 			context.runOnClient(client -> {
 				if (mod.zombies().live() == null) {
@@ -151,7 +154,33 @@ public class StreamKitStartupTest implements FabricClientGameTest {
 				throw new AssertionError("No recap PNG at " + recap);
 			}
 
+			recording(context);
 			strategyMap(context, world, mod);
+		}
+	}
+
+	/** The staged game ran in a real world, so its recording must hold real packets and the snapshots. */
+	private static void recording(ClientGameTestContext context) {
+		Path dir = context.computeOnClient(client -> client.gameDirectory.toPath().resolve("rainsstreamkit/recordings"));
+		try (var files = Files.list(dir)) {
+			Path newest = files.filter(p -> p.toString().endsWith(".jsonl.gz")).max(java.util.Comparator.naturalOrder())
+					.orElseThrow(() -> new AssertionError("No recording in " + dir));
+			String text;
+			try (var in = new java.util.zip.GZIPInputStream(Files.newInputStream(newest))) {
+				text = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+			}
+			for (String kind : List.of("pkt", "gun", "hotbar", "you", "shot", "chat")) {
+				if (!text.contains("\"k\":\"" + kind + "\"")) {
+					throw new AssertionError("Recording has no " + kind + " lines: " + newest);
+				}
+			}
+			if (!text.contains("ClientboundSoundPacket") || !text.contains("stone_hoe")) {
+				throw new AssertionError("Recording misses the sound or the slot update: " + newest);
+			}
+			Files.copy(newest, dir.getParent().getParent().resolve("screenshots/rsk_recording.jsonl.gz"),
+					java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+		} catch (java.io.IOException e) {
+			throw new java.io.UncheckedIOException(e);
 		}
 	}
 

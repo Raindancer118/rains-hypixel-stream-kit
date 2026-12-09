@@ -191,7 +191,55 @@ class ZombiesModuleTest {
 		playGame(2, 10_000);
 		try (var files = Files.list(dir.resolve("recordings"))) {
 			Path rec = files.findFirst().orElseThrow();
-			assertThat(Files.readString(rec)).contains("\"k\":\"title\"").contains("Round 1").contains("+10 Gold");
+			assertThat(rec.toString()).endsWith(".jsonl.gz");
+			assertThat(read(rec)).contains("\"k\":\"title\"").contains("Round 1").contains("+10 Gold");
+		}
+	}
+
+	@Test
+	void heldGunIsRecordedOnlyWhenItChanges() throws Exception {
+		config.recordSignals = true;
+		module.location("ARCADE", "ZOMBIES_DEAD_END", "Dead End");
+		module.gun("slot 1 | Rifle | count 30 | damage 0/131 | level 120 | xp 0.00");
+		module.gun("slot 1 | Rifle | count 30 | damage 0/131 | level 120 | xp 0.00");
+		module.gun("slot 1 | Rifle | count 29 | damage 0/131 | level 120 | xp 0.00");
+		now += 1000;
+		module.tick();
+		try (var files = Files.list(dir.resolve("recordings"))) {
+			String rec = read(files.findFirst().orElseThrow());
+			assertThat(rec.split("\"k\":\"gun\"", -1)).hasSize(3);
+			assertThat(rec).contains("count 29");
+		}
+	}
+
+	@Test
+	void rawSignalsAreRecordedOnlyDuringAGame() throws Exception {
+		config.recordSignals = true;
+		module.record("pkt", "before");
+		assertThat(module.recording()).isFalse();
+		module.location("ARCADE", "ZOMBIES_DEAD_END", "Dead End");
+		assertThat(module.recording()).isTrue();
+		module.record("pkt", "ClientboundSoundPacket{sound=gun}");
+		now += 1000;
+		module.tick();
+		try (var files = Files.list(dir.resolve("recordings"))) {
+			assertThat(read(files.findFirst().orElseThrow())).contains("ClientboundSoundPacket").doesNotContain("before");
+		}
+	}
+
+	/** The recording is still open, so read what was flushed so far. */
+	private static String read(Path gz) throws Exception {
+		try (var in = new java.util.zip.GZIPInputStream(Files.newInputStream(gz))) {
+			java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+			byte[] buf = new byte[8192];
+			try {
+				for (int n; (n = in.read(buf)) > 0; ) {
+					out.write(buf, 0, n);
+				}
+			} catch (java.io.EOFException open) {
+				// no trailer yet while the game runs
+			}
+			return out.toString(java.nio.charset.StandardCharsets.UTF_8);
 		}
 	}
 }

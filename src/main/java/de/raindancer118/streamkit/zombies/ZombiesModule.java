@@ -23,6 +23,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
@@ -46,6 +47,7 @@ public final class ZombiesModule {
 	private final PersonalBests bests;
 	private final Session session = new Session();
 	private final Recorder recorder;
+	private final Map<String, String> lastRecorded = new ConcurrentHashMap<>();
 
 	private String me = "";
 	private boolean inZombies;
@@ -120,6 +122,7 @@ public final class ZombiesModule {
 			newBestClipped = false;
 			bestAtStart = null;
 			if (config.get().recordSignals) {
+				lastRecorded.clear();
 				recorder.start(map == null ? "zombies" : map, now);
 				recorder.write("location", mode + " | " + map, now);
 			}
@@ -180,7 +183,30 @@ public final class ZombiesModule {
 			return;
 		}
 		game.shot(outcome);
+		recorder.write("shot", outcome.toString(), clock.getAsLong());
 		dirty = true;
+	}
+
+	/** True while this game is being recorded; check before building an expensive line. */
+	public boolean recording() {
+		return recorder.recording();
+	}
+
+	/** A raw signal (packet, snapshot, input) for the recording. Thread-safe. */
+	public void record(String kind, String value) {
+		recorder.write(kind, value, clock.getAsLong());
+	}
+
+	/** The held gun as one line; recorded only when something about it changed. */
+	public void gun(String state) {
+		recordChanged("gun", state);
+	}
+
+	/** Records {@code value} only if it differs from the last one of this kind. */
+	public void recordChanged(String kind, String value) {
+		if (recorder.recording() && !value.equals(lastRecorded.put(kind, value))) {
+			record(kind, value);
+		}
 	}
 
 	public boolean inGame() {
@@ -188,6 +214,7 @@ public final class ZombiesModule {
 	}
 
 	public void tick() {
+		recorder.flushIfDue(clock.getAsLong());
 		long now = clock.getAsLong();
 		if (game != null && !finished) {
 			game.tick(now);

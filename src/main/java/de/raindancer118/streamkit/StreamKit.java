@@ -16,6 +16,7 @@ import de.raindancer118.streamkit.mc.Sidebar;
 import de.raindancer118.streamkit.mc.StreamKitHud;
 import de.raindancer118.streamkit.mc.StatsScreen;
 import de.raindancer118.streamkit.mc.Teammates;
+import de.raindancer118.streamkit.mc.SignalRecorder;
 import de.raindancer118.streamkit.zombies.Reload;
 import de.raindancer118.streamkit.zombies.WeaponModels;
 import de.raindancer118.streamkit.zombies.Boards;
@@ -193,6 +194,7 @@ public final class StreamKit implements ClientModInitializer {
 						vec(player.getEyePosition()),
 						vec(player.getViewVector(1f))));
 			}
+			SignalRecorder.tick(zombies, mc, player, tick);
 			if (weaponModels.active()) {
 				ItemStack held = player.getInventory().getSelectedItem();
 				reload.tick(player.getInventory().getSelectedSlot(), held.getDamageValue(), held.getMaxDamage());
