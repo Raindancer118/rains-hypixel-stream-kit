@@ -127,10 +127,24 @@ function renderMap() {
 	}
 	img.setAttribute("style", `${at(v.minX, v.minZ)};width:${v.width * ppb}px;height:${v.height * ppb}px`);
 
-	const marks = (m.windows || []).concat(m.spawns || []).map(s => `<i class="mark spawn" style="${at(s.x, s.z)}"></i>`)
+	const marks = (m.rooms || []).map(r => `<b class="room" style="${at(r.x, r.z)}">${esc(r.name)}</b>`)
+		.concat((m.windows || []).concat(m.spawns || []).map(s => `<i class="mark spawn" style="${at(s.x, s.z)}"></i>`))
 		.concat((m.markers || []).map(k => `<i class="mark" style="${at(k.x + 0.5, k.z + 0.5)};background:${hex(MARK[k.kind] ?? 0xffffff)}"></i>`));
 	marks.push(`<i class="you" style="${at(m.you.x, m.you.z)};transform:rotate(${m.you.yaw + 180}deg)"></i>`);
 	document.getElementById("marks").innerHTML = marks.join("");
+	// Room names that would cover each other step a line down or up, like on the in-game map.
+	const taken = [];
+	for (const el of document.querySelectorAll("#marks .room")) {
+		const r = el.getBoundingClientRect();
+		for (const step of [0, 1, -1, 2, -2, 3, -3]) {
+			const dy = step * r.height;
+			if (!taken.some(t => r.left < t.right && t.left < r.right && r.top + dy < t.bottom && t.top < r.bottom + dy)) {
+				if (dy) el.style.top = `${parseFloat(el.style.top) + dy}px`;
+				taken.push({ left: r.left, right: r.right, top: r.top + dy, bottom: r.bottom + dy });
+				break;
+			}
+		}
+	}
 }
 
 let recapShownFor = null;

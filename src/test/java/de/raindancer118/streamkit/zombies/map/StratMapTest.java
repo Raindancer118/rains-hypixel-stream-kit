@@ -285,6 +285,26 @@ class StratMapTest {
 	}
 
 	@Test
+	void eachRoomIsNamedInTheMiddleOfItsWindowsOnItsOwnStorey() {
+		StratMap map = new StratMap("Dead End");
+		room(map.terrain());
+		map.windows(List.of(
+				new KnownWindows.Window("Alley", 1, 0, 64, 0),
+				new KnownWindows.Window("Alley", 2, 10, 64, 20),
+				new KnownWindows.Window("Office", 1, 30, 64, 4),
+				new KnownWindows.Window("Rooftop", 1, 5, 90, 5)));
+		JsonObject state = map.state(64, 0, 0, 0);
+		var rooms = state.getAsJsonArray("rooms");
+		assertThat(rooms).hasSize(2);
+		JsonObject alley = rooms.get(0).getAsJsonObject();
+		assertThat(alley.get("name").getAsString()).isEqualTo("Alley");
+		assertThat(alley.get("x").getAsDouble()).isEqualTo(5);
+		assertThat(alley.get("z").getAsDouble()).isEqualTo(10);
+		assertThat(rooms.get(1).getAsJsonObject().get("name").getAsString()).isEqualTo("Office");
+		assertThat(map.rooms()).extracting(StratMap.Room::name).containsExactly("Alley", "Office", "Rooftop");
+	}
+
+	@Test
 	void theViewFitsWhereYouWalkedAndTheWindows(@TempDir Path other) {
 		StratMap map = new StratMap("Dead End");
 		for (int x = -200; x <= 200; x += 10) {

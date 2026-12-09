@@ -23,7 +23,7 @@ your history, your bests and tonight.
 While you play, the mod draws each Zombies map from above with the real block textures of your resource
 pack, from the chunks your client has loaded. Roofs off cuts the map open above your storey, roofs on
 shows it as seen from the sky. Machines, the Lucky Chest, shops and doors come from their floating name tags.
-Every window of Dead End, Bad Blood and Alien Arcadium is known from the start, with its room. On
+Every window of Dead End, Bad Blood and Alien Arcadium is known from the start, and every room carries its name. On
 Prison, spawns are learned from where zombies first appear and get sharper over a few games. The view
 fits the area you have walked. Maps are kept in `rainsstreamkit/maps/`. Scroll to zoom, drag to move.
 

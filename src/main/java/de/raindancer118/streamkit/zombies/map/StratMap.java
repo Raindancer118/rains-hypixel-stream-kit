@@ -17,6 +17,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
@@ -70,6 +71,24 @@ public final class StratMap {
 
 	public void windows(List<KnownWindows.Window> known) {
 		windows = List.copyOf(known);
+	}
+
+	public record Room(String name, double x, double y, double z) {
+	}
+
+	/** One label per room, in the middle of its windows: those sit in its outer walls. */
+	public List<Room> rooms() {
+		Map<String, double[]> sums = new LinkedHashMap<>();
+		for (KnownWindows.Window w : windows) {
+			double[] s = sums.computeIfAbsent(w.room(), k -> new double[4]);
+			s[0] += w.x();
+			s[1] += w.y();
+			s[2] += w.z();
+			s[3]++;
+		}
+		List<Room> rooms = new ArrayList<>();
+		sums.forEach((room, s) -> rooms.add(new Room(room, s[0] / s[3], s[1] / s[3], s[2] / s[3])));
+		return rooms;
 	}
 
 	public synchronized void visit(double x, double z) {
@@ -232,6 +251,17 @@ public final class StratMap {
 			}
 		}
 		o.add("windows", ws);
+		JsonArray rs = new JsonArray();
+		for (Room r : rooms()) {
+			if (onFloor(r.y(), floor)) {
+				JsonObject j = new JsonObject();
+				j.addProperty("name", r.name());
+				j.addProperty("x", r.x());
+				j.addProperty("z", r.z());
+				rs.add(j);
+			}
+		}
+		o.add("rooms", rs);
 		JsonObject you = new JsonObject();
 		you.addProperty("x", youX);
 		you.addProperty("z", youZ);

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import de.raindancer118.streamkit.StreamKit;
 import de.raindancer118.streamkit.zombies.map.BlockTiles;
 import de.raindancer118.streamkit.zombies.map.KnownWindows;
+import de.raindancer118.streamkit.zombies.map.Labels;
 import de.raindancer118.streamkit.zombies.map.Markers;
 import de.raindancer118.streamkit.zombies.map.Spawns;
 import de.raindancer118.streamkit.zombies.map.StratMap;
@@ -133,6 +134,11 @@ final class MapView {
 		panZ += dy;
 	}
 
+	/** From the sky every storey is in view, so are its rooms and windows. */
+	private boolean shown(StratMap map, double y, int f) {
+		return roofs || map.onFloor(y, f);
+	}
+
 	/** Draws into the box; returns false when there is nothing to draw yet. */
 	boolean draw(GuiGraphicsExtractor g, int left, int top, int width, int height, int mouseX, int mouseY) {
 		StratMap map = map();
@@ -145,7 +151,8 @@ final class MapView {
 		Font font = Draw.font();
 		int mapH = height - 14;
 		double scale = Math.min(width / (double) v.width(), mapH / (double) v.height()) * zoom;
-		if (scale >= 1 && zoom == 1) {
+		// Whole pixels per block keep textures even, but below 4 rounding down would waste too much of the box.
+		if (scale >= 4 && zoom == 1) {
 			scale = Math.floor(scale);
 		}
 		upload(map, f, b, v, scale * Minecraft.getInstance().getWindow().getGuiScale());
@@ -159,9 +166,17 @@ final class MapView {
 		g.fill(left, top, left + width, top + mapH, 0x66000000);
 		g.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x0, y0, 0f, 0f, drawW, drawH, texW, texH, texW, texH);
 
+		Labels labels = new Labels(10);
+		for (StratMap.Room r : map.rooms()) {
+			if (shown(map, r.y(), f)) {
+				int rx = x0 + (int) ((r.x() - b.minX()) * scale), ry = y0 + (int) ((r.z() - b.minZ()) * scale);
+				int w = font.width(r.name());
+				g.text(font, r.name(), rx - w / 2, labels.place(rx, ry - 4, w + 2), 0xFFFFFFFF, true);
+			}
+		}
 		List<String> hover = null;
 		for (KnownWindows.Window w : map.windows()) {
-			if (map.onFloor(w.y(), f)) {
+			if (shown(map, w.y(), f)) {
 				int wx = x0 + (int) ((w.x() - b.minX()) * scale), wy = y0 + (int) ((w.z() - b.minZ()) * scale);
 				dot(g, wx, wy, 0xFFFF5555, 1);
 				if (Math.abs(mouseX - wx) <= 3 && Math.abs(mouseY - wy) <= 3) {
@@ -170,7 +185,7 @@ final class MapView {
 			}
 		}
 		for (Spawns.Spawn s : map.learnedSpawns()) {
-			if (map.onFloor(s.y(), f)) {
+			if (shown(map, s.y(), f)) {
 				int sx = x0 + (int) ((s.x() - b.minX()) * scale), sy = y0 + (int) ((s.z() - b.minZ()) * scale);
 				dot(g, sx, sy, 0xFFFF5555, 1);
 				if (Math.abs(mouseX - sx) <= 3 && Math.abs(mouseY - sy) <= 3) {
@@ -179,7 +194,7 @@ final class MapView {
 			}
 		}
 		for (Markers.Marker m : map.markers().all()) {
-			if (!map.onFloor(m.y(), f)) {
+			if (!shown(map, m.y(), f)) {
 				continue;
 			}
 			int mx = x0 + (int) ((m.x() + 0.5 - b.minX()) * scale), my = y0 + (int) ((m.z() + 0.5 - b.minZ()) * scale);
