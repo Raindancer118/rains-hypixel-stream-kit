@@ -112,12 +112,20 @@ function renderMap() {
 	const box = document.getElementById("map");
 	box.style.width = box.style.height = size + "px";
 
-	const img = document.getElementById("mapimg"), key = m.name + "|" + m.floor;
+	// As many texture pixels per block as the source shows, rounded down to a power of two: more would only
+	// shimmer when scaled down, and a small PNG reloads cheaply.
+	const shown = Number(params.get("px")) || ppb * (window.devicePixelRatio || 1);
+	let px = 2;
+	while (px * 2 <= Math.min(16, shown)) px *= 2;
+	const roofs = params.get("roofs") === "1" ? 1 : 0;
+	const img = document.getElementById("mapimg");
+	const key = [m.name, m.floor, v.minX, v.minZ, v.width, v.height, px, roofs].join("|");
 	if (key !== mapImg.key || (m.rev !== mapImg.rev && Date.now() - mapImg.at > 5000)) {
 		mapImg = { key, rev: m.rev, at: Date.now() };
-		img.src = `/api/map.png?map=${encodeURIComponent(m.name)}&floor=${m.floor}&rev=${m.rev}`;
+		img.src = `/api/map.png?map=${encodeURIComponent(m.name)}&floor=${m.floor}&roofs=${roofs}`
+			+ `&x=${v.minX}&z=${v.minZ}&w=${v.width}&h=${v.height}&px=${px}&rev=${m.rev}`;
 	}
-	img.setAttribute("style", `${at(m.minX, m.minZ)};width:${m.width * ppb}px;height:${m.height * ppb}px`);
+	img.setAttribute("style", `${at(v.minX, v.minZ)};width:${v.width * ppb}px;height:${v.height * ppb}px`);
 
 	const marks = (m.windows || []).concat(m.spawns || []).map(s => `<i class="mark spawn" style="${at(s.x, s.z)}"></i>`)
 		.concat((m.markers || []).map(k => `<i class="mark" style="${at(k.x + 0.5, k.z + 0.5)};background:${hex(MARK[k.kind] ?? 0xffffff)}"></i>`));

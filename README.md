@@ -20,8 +20,9 @@ your history, your bests and tonight.
 
 ## Strat map
 
-While you play, the mod draws each Zombies map like a map item, one storey at a time, from the chunks
-your client has loaded. Machines, the Lucky Chest, shops and doors come from their floating name tags.
+While you play, the mod draws each Zombies map from above with the real block textures of your resource
+pack, from the chunks your client has loaded. Roofs off cuts the map open above your storey, roofs on
+shows it as seen from the sky. Machines, the Lucky Chest, shops and doors come from their floating name tags.
 Every window of Dead End, Bad Blood and Alien Arcadium is known from the start, with its room. On
 Prison, spawns are learned from where zombies first appear and get sharper over a few games. The view
 fits the area you have walked. Maps are kept in `rainsstreamkit/maps/`. Scroll to zoom, drag to move.
@@ -39,7 +40,7 @@ live preview:
 | `weapons` | Accuracy per gun |
 | `recap` | The finished game as a tooltip, for 30 s (`?hold=0` keeps it) |
 | `session` | Tonight so far |
-| `map` | The strat map of your storey (`?size=120`, `?follow=40` to follow you) |
+| `map` | The whole map from above (`?size=120`, `?roofs=1`, `?follow=40` to follow you) |
 | `clips` | A toast when a clip is saved |
 
 `?scale=1.5` makes an overlay bigger, `?demo` fills it with a sample game while you place it.
