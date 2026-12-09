@@ -1,0 +1,16 @@
+{
+	"schemaVersion": 1,
+	"id": "rainsstreamkit-test",
+	"version": "0.1.0",
+	"name": "Rain's Hypixel Stream Kit Client Game Tests",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"de.raindancer118.streamkit.gametest.StreamKitStartupTest"
+		]
+	},
+	"depends": {
+		"rainsstreamkit": "*",
+		"fabric-client-gametest-api-v1": "*"
+	}
+}
