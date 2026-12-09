@@ -50,6 +50,7 @@ public final class Session {
 		o.addProperty("revives", revives);
 		o.addProperty("downs", downs);
 		o.addProperty("clips", clips);
+		o.add("board", Boards.session(o).json());
 		return o;
 	}
 }
