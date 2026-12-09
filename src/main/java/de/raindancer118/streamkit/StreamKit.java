@@ -46,12 +46,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -130,7 +125,11 @@ public final class StreamKit implements ClientModInitializer {
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
 			// The action bar is taken from Hud.setOverlayMessage, which also sees the dedicated packet.
 			if (!overlay) {
-				zombies.chat(message.getString());
+				String text = message.getString();
+				zombies.chat(text);
+				if (zombies.inGame()) {
+					shots.gold(tick, ShotTracker.gold(Text.plain(text)));
+				}
 			}
 		});
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> mc.execute(this::announceServerProblem));
@@ -188,11 +187,7 @@ public final class StreamKit implements ClientModInitializer {
 				shots.tick(tick, new ShotTracker.Sample(
 						held.isEmpty() ? -1 : player.getInventory().getSelectedSlot(),
 						held.isEmpty() ? "" : Text.plain(held.getHoverName().getString()),
-						held.getCount(),
-						player.experienceLevel,
-						mc.options.keyUse.isDown(),
-						vec(player.getEyePosition()),
-						vec(player.getViewVector(1f))));
+						player.experienceLevel));
 			}
 			SignalRecorder.tick(zombies, mc, player, tick);
 			if (weaponModels.active()) {
@@ -247,19 +242,6 @@ public final class StreamKit implements ClientModInitializer {
 				.append(Component.literal("§bAll stats").withStyle(s -> s
 						.withClickEvent(new ClickEvent.RunCommand("sk"))
 						.withHoverEvent(new HoverEvent.ShowText(hover)))));
-	}
-
-	/** A mob took damage; from the hurt-animation and damage-event packets. */
-	public void hurt(int entityId) {
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.level == null || !zombies.inGame()) {
-			return;
-		}
-		Entity entity = mc.level.getEntity(entityId);
-		if (entity instanceof LivingEntity && !(entity instanceof Player)) {
-			AABB b = entity.getBoundingBox();
-			shots.hurt(tick, entityId, new ShotTracker.Box(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ));
-		}
 	}
 
 	public void title(Component text) {
@@ -408,10 +390,6 @@ public final class StreamKit implements ClientModInitializer {
 			MutableComponent prefix = Component.literal("RSK ").withColor(ACCENT);
 			mc.player.sendSystemMessage(prefix.append(message));
 		}
-	}
-
-	private static ShotTracker.Vec vec(Vec3 v) {
-		return new ShotTracker.Vec(v.x, v.y, v.z);
 	}
 
 	private void shutdown() {

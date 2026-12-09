@@ -4,7 +4,6 @@
 	"package": "de.raindancer118.streamkit.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
-		"ClientPacketListenerMixin",
 		"ConnectionMixin",
 		"AvatarRendererMixin",
 		"FirstPersonHandsAndItemsRendererMixin",
