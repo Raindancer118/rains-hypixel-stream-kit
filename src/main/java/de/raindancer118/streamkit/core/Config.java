@@ -12,8 +12,13 @@ import java.nio.file.Path;
 public final class Config {
 	public int overlayPort = 25580;
 
-	public boolean hud = true;
+	/** The in-game sidebar. Off by default: the stream overlays and the real sidebar usually cover it. */
+	public boolean hud = false;
 	public HudCorner hudCorner = HudCorner.TOP_LEFT;
+	/** Sidebar line keys (see Boards.stats) left out of the HUD and the stats overlay. */
+	public java.util.Set<String> hiddenLines = new java.util.LinkedHashSet<>();
+	/** After a game, a chat line that opens the stats screen. */
+	public boolean recapChat = true;
 
 	public boolean obsEnabled = false;
 	public String obsHost = "127.0.0.1";
@@ -54,6 +59,13 @@ public final class Config {
 		return new Config();
 	}
 
+	/** An independent copy for a settings screen to edit before applying. */
+	public Config copy() {
+		Config copy = GSON.fromJson(GSON.toJson(this), Config.class);
+		copy.sanitise();
+		return copy;
+	}
+
 	public void save(Path file) throws IOException {
 		Files2.writeAtomically(file, GSON.toJson(this));
 	}
@@ -71,6 +83,9 @@ public final class Config {
 		}
 		if (obsHost == null || obsHost.isBlank()) {
 			obsHost = "127.0.0.1";
+		}
+		if (hiddenLines == null) {
+			hiddenLines = new java.util.LinkedHashSet<>();
 		}
 		if (obsPassword == null) {
 			obsPassword = "";

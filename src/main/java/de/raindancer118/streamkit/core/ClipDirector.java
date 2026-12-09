@@ -24,7 +24,7 @@ public final class ClipDirector {
 
 	private final Supplier<CompletableFuture<String>> saver;
 	private final LongSupplier clock;
-	private final long cooldownMs;
+	private volatile long cooldownMs;
 	private final Consumer<Clip> listener;
 	private final List<Request> queue = new ArrayList<>();
 	private long lastSave = Long.MIN_VALUE / 2;
@@ -35,6 +35,10 @@ public final class ClipDirector {
 		this.clock = clock;
 		this.cooldownMs = cooldownMs;
 		this.listener = listener;
+	}
+
+	public void setCooldownMs(long cooldownMs) {
+		this.cooldownMs = cooldownMs;
 	}
 
 	public void setEnabled(boolean enabled) {
