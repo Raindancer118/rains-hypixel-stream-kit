@@ -5,7 +5,8 @@ const params = new URLSearchParams(location.search);
 const view = location.pathname.split("/").filter(Boolean)[1] || "stats";
 const root = document.getElementById("root");
 const scale = Number(params.get("scale") || 1);
-document.documentElement.style.setProperty("--u", 3 * (scale > 0 ? scale : 1) + "px");
+const U = 3 * (scale > 0 ? scale : 1);
+document.documentElement.style.setProperty("--u", U + "px");
 
 const COLOURS = {
 	0: 0x000000, 1: 0x0000aa, 2: 0x00aa00, 3: 0x00aaaa, 4: 0xaa0000, 5: 0xaa00aa, 6: 0xffaa00, 7: 0xaaaaaa,
@@ -81,11 +82,58 @@ const views = {
 	clips: () => `<div class="tip toast" id="tip"></div>`,
 };
 
+// Strat map: the image only reloads when the storey changes or new terrain is in (at most every 5 s),
+// markers and you move with every push.
+const MARK = { chest: 0xffaa00, machine: 0xff55ff, power: 0xffff55, door: 0xaaaaaa, shop: 0x55ffff, other: 0xffffff };
+let mapImg = { key: "", rev: -1, at: 0 };
+
+function renderMap() {
+	const m = state.map;
+	if (!m || !m.width) {
+		mapImg = { key: "", rev: -1, at: 0 };
+		root.innerHTML = tooltip(["§fMap", "§7Fills in while you play Zombies"]);
+		return;
+	}
+	if (!document.getElementById("map")) {
+		root.innerHTML = `<div class="tip mapbox" id="tip"><div class="first" id="maptitle"></div><div class="map" id="map"><img id="mapimg" alt=""><div id="marks"></div></div></div>`;
+		mapImg = { key: "", rev: -1, at: 0 };
+	}
+	const size = Number(params.get("size") || 96) * U;
+	const follow = Number(params.get("follow") || 0);
+	const v = m.view || m;
+	const span = follow > 0 ? follow * 2 : Math.max(v.width, v.height);
+	const cx = follow > 0 ? m.you.x : v.minX + v.width / 2, cz = follow > 0 ? m.you.z : v.minZ + v.height / 2;
+	const ppb = size / span, ox = cx - span / 2, oz = cz - span / 2;
+	const at = (x, z) => `left:${((x - ox) * ppb).toFixed(1)}px;top:${((z - oz) * ppb).toFixed(1)}px`;
+
+	const floors = m.floors || [];
+	const storey = floors.length > 1 ? ` §7Floor ${floors.indexOf(m.floor) + 1}` : "";
+	document.getElementById("maptitle").innerHTML = mc(`§f${m.name}${storey}`);
+	const box = document.getElementById("map");
+	box.style.width = box.style.height = size + "px";
+
+	const img = document.getElementById("mapimg"), key = m.name + "|" + m.floor;
+	if (key !== mapImg.key || (m.rev !== mapImg.rev && Date.now() - mapImg.at > 5000)) {
+		mapImg = { key, rev: m.rev, at: Date.now() };
+		img.src = `/api/map.png?map=${encodeURIComponent(m.name)}&floor=${m.floor}&rev=${m.rev}`;
+	}
+	img.setAttribute("style", `${at(m.minX, m.minZ)};width:${m.width * ppb}px;height:${m.height * ppb}px`);
+
+	const marks = (m.windows || []).concat(m.spawns || []).map(s => `<i class="mark spawn" style="${at(s.x, s.z)}"></i>`)
+		.concat((m.markers || []).map(k => `<i class="mark" style="${at(k.x + 0.5, k.z + 0.5)};background:${hex(MARK[k.kind] ?? 0xffffff)}"></i>`));
+	marks.push(`<i class="you" style="${at(m.you.x, m.you.z)};transform:rotate(${m.you.yaw + 180}deg)"></i>`);
+	document.getElementById("marks").innerHTML = marks.join("");
+}
+
 let recapShownFor = null;
 
 function render() {
 	if (view === "clips") {
 		if (!document.getElementById("tip")) root.innerHTML = views.clips();
+		return;
+	}
+	if (view === "map") {
+		renderMap();
 		return;
 	}
 	root.innerHTML = (views[view] || views.stats)();

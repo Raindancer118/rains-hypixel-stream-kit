@@ -15,8 +15,16 @@ item tooltip with a rarity from Common to Mythic.
 - Lucky Chest rolls, power-ups, doors, windows repaired
 - Bests per map and difficulty, every past game, and tonight's totals
 
-`/sk` opens all of it in game: the last game (or the running one) next to every detail, your
-history, your bests and tonight.
+`/sk` opens all of it in game: the last game (or the running one) next to every detail, the map,
+your history, your bests and tonight.
+
+## Strat map
+
+While you play, the mod draws each Zombies map like a map item, one storey at a time, from the chunks
+your client has loaded. Machines, the Lucky Chest, shops and doors come from their floating name tags.
+Every window of Dead End, Bad Blood and Alien Arcadium is known from the start, with its room. On
+Prison, spawns are learned from where zombies first appear and get sharper over a few games. The view
+fits the area you have walked. Maps are kept in `rainsstreamkit/maps/`. Scroll to zoom, drag to move.
 
 ## On stream
 
@@ -31,6 +39,7 @@ live preview:
 | `weapons` | Accuracy per gun |
 | `recap` | The finished game as a tooltip, for 30 s (`?hold=0` keeps it) |
 | `session` | Tonight so far |
+| `map` | The strat map of your storey (`?size=120`, `?follow=40` to follow you) |
 | `clips` | A toast when a clip is saved |
 
 `?scale=1.5` makes an overlay bigger, `?demo` fills it with a sample game while you place it.
@@ -58,7 +67,8 @@ between clips. The mod only saves and starts the replay buffer; it never switche
 
 The mod reads what the game already shows you: chat, titles, the action bar, the sidebar, your own
 held item and which mobs flash red when hit. It sends nothing to Hypixel, changes nothing in the
-world and draws nothing that helps you aim or find zombies. Accuracy and headshots are estimated from
+world and draws nothing that helps you aim or find zombies. The map shows only fixed things and you:
+no live zombies, no other players. Accuracy and headshots are estimated from
 the look direction at the shot and the mob that took damage, so they are close, not exact.
 
 ## Requirements
@@ -75,4 +85,6 @@ xvfb-run -a ./gradlew runClientGameTest           # real client, staged game, sc
 
 ## Licence
 
-MIT. Bundles [Monocraft](https://github.com/IdreesInc/Monocraft) under the SIL Open Font License.
+MIT. Bundles [Monocraft](https://github.com/IdreesInc/Monocraft) under the SIL Open Font License and the
+window positions from [zombies-utils](https://github.com/Stachelbeere1248/zombies-utils) by
+Stachelbeere1248 under the MIT License.

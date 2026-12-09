@@ -26,6 +26,15 @@ body {
 .tip::before { content: ""; position: absolute; inset: var(--u); border: var(--u) solid; border-image: linear-gradient(#5000ff, #28007f) 1; pointer-events: none; }
 .tip .first { margin-bottom: calc(2 * var(--u)); }
 
+/* Strat map: map-item pixels, markers as one-colour squares with a black edge, you as a white arrow. */
+.map { position: relative; overflow: hidden; background: rgba(0, 0, 0, 0.3); }
+.map img { position: absolute; image-rendering: pixelated; }
+.map img:not([src]) { display: none; }
+.mark, .you { position: absolute; }
+.mark { width: calc(3 * var(--u)); height: calc(3 * var(--u)); margin: calc(-1.5 * var(--u)); outline: var(--u) solid #000; }
+.mark.spawn { background: #ff5555; width: calc(2 * var(--u)); height: calc(2 * var(--u)); margin: calc(-1 * var(--u)); }
+.you { width: calc(5 * var(--u)); height: calc(6 * var(--u)); margin: calc(-3 * var(--u)) calc(-2.5 * var(--u)); background: #fff; clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%); }
+
 /* Recap and clip notes appear the way tooltips and toasts do: at once, or sliding in from the edge. */
 .recap { opacity: 0; transition: opacity 120ms ease-out; }
 .recap.show { opacity: 1; }
