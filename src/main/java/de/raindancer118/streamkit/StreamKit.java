@@ -15,6 +15,7 @@ import de.raindancer118.streamkit.mc.MapScanner;
 import de.raindancer118.streamkit.mc.Sidebar;
 import de.raindancer118.streamkit.mc.StreamKitHud;
 import de.raindancer118.streamkit.mc.StatsScreen;
+import de.raindancer118.streamkit.mc.Teammates;
 import de.raindancer118.streamkit.zombies.Boards;
 import de.raindancer118.streamkit.zombies.ShotTracker;
 import de.raindancer118.streamkit.zombies.ZombiesModule;
@@ -201,7 +202,8 @@ public final class StreamKit implements ClientModInitializer {
 		mapScanner.tick(mc, maps.current(), tick);
 		if (player != null && maps.current() != null) {
 			if (tick % 10 == 0) {
-				maps.publish(player.getBlockY(), player.getX(), player.getZ(), player.getYRot());
+				maps.publish(player.getBlockY(), player.getX(), player.getZ(), player.getYRot(),
+						config.mapTeammates ? Teammates.inSight(mc) : List.of());
 			}
 			if (tick % 1200 == 0) {
 				maps.saveSoon();

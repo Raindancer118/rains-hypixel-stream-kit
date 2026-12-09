@@ -19,6 +19,8 @@ public final class Config {
 	public java.util.Set<String> hiddenLines = new java.util.LinkedHashSet<>();
 	/** After a game, a chat line that opens the stats screen. */
 	public boolean recapChat = true;
+	/** Teammates on the strat map, only while they are on your screen and not behind a wall. */
+	public boolean mapTeammates = true;
 
 	public boolean obsEnabled = false;
 	public String obsHost = "127.0.0.1";

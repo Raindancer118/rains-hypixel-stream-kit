@@ -240,9 +240,19 @@ final class MapView {
 				hover = lines;
 			}
 		}
-		callouts(g, font, rooms, b, x0, y0, scale, left, top, width, mapH, gutter);
 		LocalPlayer player = Minecraft.getInstance().player;
-		if (player != null && map == mod.maps().current()) {
+		boolean live = player != null && map == mod.maps().current();
+		callouts(g, font, rooms, live ? map.roomAt(player.getX(), player.getY(), player.getZ()) : null, b, x0, y0, scale, left, top, width, mapH, gutter);
+		if (live) {
+			for (StratMap.Mate m : mod.maps().mates()) {
+				int px = x0 + (int) ((m.x() - b.minX()) * scale), py = y0 + (int) ((m.z() - b.minZ()) * scale);
+				dot(g, px, py, 0xFF55FF55, 2);
+				if (Math.abs(mouseX - px) <= 3 && Math.abs(mouseY - py) <= 3) {
+					hover = List.of("§a" + m.name(), "§7On your screen");
+				}
+			}
+		}
+		if (live) {
 			you(g, x0 + (int) ((player.getX() - b.minX()) * scale), y0 + (int) ((player.getZ() - b.minZ()) * scale), player.getYRot());
 		}
 		g.disableScissor();
@@ -258,7 +268,7 @@ final class MapView {
 	 * Each room's name in the column on its side of the box, with a line to a dot in the room. Rooms scrolled out
 	 * of view lose their name; names crowding a column stack in the order of their rooms, so lines do not cross.
 	 */
-	private static void callouts(GuiGraphicsExtractor g, Font font, List<StratMap.Room> rooms, Terrain.Bounds b, int x0, int y0, double scale,
+	private static void callouts(GuiGraphicsExtractor g, Font font, List<StratMap.Room> rooms, String here, Terrain.Bounds b, int x0, int y0, double scale,
 			int left, int top, int width, int mapH, int gutter) {
 		List<int[]> west = new ArrayList<>(), east = new ArrayList<>();
 		List<String> westNames = new ArrayList<>(), eastNames = new ArrayList<>();
@@ -284,10 +294,12 @@ final class MapView {
 				int[] a = anchors.get(i);
 				int ly = ys[i] + 4;
 				line(g, edge, ly, a[0], a[1], 0xFF000000, 1);
-				line(g, edge, ly, a[0], a[1], 0xFFE0E0E0, 0);
-				dot(g, a[0], a[1], 0xFFFFFFFF, 1);
+				// The room you stand in is picked out in yellow.
+				int colour = names.get(i).equals(here) ? 0xFFFFFF55 : 0xFFE0E0E0;
+				line(g, edge, ly, a[0], a[1], colour, 0);
+				dot(g, a[0], a[1], colour | 0xFF000000, 1);
 				int w = font.width(names.get(i));
-				g.text(font, names.get(i), side == 0 ? edge - 3 - w : edge + 3, ys[i], 0xFFFFFFFF, true);
+				g.text(font, names.get(i), side == 0 ? edge - 3 - w : edge + 3, ys[i], names.get(i).equals(here) ? 0xFFFFFF55 : 0xFFFFFFFF, true);
 			}
 		}
 	}
@@ -401,11 +413,24 @@ final class MapView {
 		g.fill(x - r, y - r, x + r, y + r, argb);
 	}
 
-	/** A small arrow like the map item's player marker: a white tip pointing where you look. */
+	/** You, as the map item draws you: a white arrow with a black edge, pointing where you look. */
 	private static void you(GuiGraphicsExtractor g, int x, int y, float yaw) {
-		dot(g, x, y, 0xFFFFFFFF, 2);
-		double rad = Math.toRadians(yaw);
-		int tx = x + (int) Math.round(-Math.sin(rad) * 5), ty = y + (int) Math.round(Math.cos(rad) * 5);
-		g.fill(tx - 1, ty - 1, tx + 1, ty + 1, 0xFFFFFFFF);
+		arrow(g, x, y, yaw, 7.5, 0xFF000000);
+		arrow(g, x, y, yaw, 5.5, 0xFFFFFFFF);
+	}
+
+	/** A dart of this size around (x, y), filled pixel by pixel since the GUI has no rotated shapes. */
+	private static void arrow(GuiGraphicsExtractor g, int x, int y, float yaw, double size, int argb) {
+		double rad = Math.toRadians(yaw), sin = Math.sin(rad), cos = Math.cos(rad);
+		int r = (int) Math.ceil(size);
+		for (int dy = -r; dy <= r; dy++) {
+			for (int dx = -r; dx <= r; dx++) {
+				// Into the arrow's own frame: v runs from its tail to its tip, u across.
+				double v = -dx * sin + dy * cos, u = dx * cos + dy * sin;
+				if (v <= size && v >= -size * 0.8 && Math.abs(u) <= (size - v) * 0.6 && !(v < -size * 0.2 && Math.abs(u) < (-v - size * 0.2) * 1.2)) {
+					g.fill(x + dx, y + dy, x + dx + 1, y + dy + 1, argb);
+				}
+			}
+		}
 	}
 }
