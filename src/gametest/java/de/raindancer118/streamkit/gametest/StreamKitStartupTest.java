@@ -8,6 +8,7 @@ import de.raindancer118.streamkit.mc.SettingsScreen;
 import de.raindancer118.streamkit.mc.StatsScreen;
 import de.raindancer118.streamkit.zombies.ShotTracker;
 import de.raindancer118.streamkit.zombies.ZombiesModule;
+import de.raindancer118.streamkit.zombies.map.StratMap;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -149,6 +150,77 @@ public class StreamKitStartupTest implements FabricClientGameTest {
 			if (!Files.exists(recap)) {
 				throw new AssertionError("No recap PNG at " + recap);
 			}
+
+			strategyMap(context, world, mod);
+		}
+	}
+
+	/** A small walled arena with holograms and a spawn, learned by the scanner like a Zombies map. */
+	private static void strategyMap(ClientGameTestContext context, TestSingleplayerContext world, StreamKit mod) {
+		for (String cmd : List.of(
+				"fill ~-12 ~-1 ~-12 ~12 ~-1 ~12 minecraft:stone",
+				"fill ~-12 ~ ~-12 ~12 ~2 ~-12 minecraft:oak_planks",
+				"fill ~-12 ~ ~12 ~12 ~2 ~12 minecraft:oak_planks",
+				"fill ~-12 ~ ~-12 ~-12 ~2 ~12 minecraft:oak_planks",
+				"fill ~12 ~ ~-12 ~12 ~2 ~12 minecraft:oak_planks",
+				"fill ~3 ~ ~-12 ~3 ~2 ~4 minecraft:stone_bricks",
+				"fill ~-12 ~ ~-2 ~-12 ~1 ~2 minecraft:air",
+				"fill ~1 ~4 ~-12 ~12 ~4 ~12 minecraft:spruce_planks",
+				"fill ~4 ~-1 ~4 ~8 ~-1 ~8 minecraft:gold_block")) {
+			world.getServer().runCommand("execute at @p run " + cmd);
+		}
+		context.waitTicks(10);
+		context.runOnClient(client -> mod.maps().enter("Gametest Arena"));
+		for (String cmd : List.of(
+				"summon minecraft:armor_stand ~6 ~ ~6 {Invisible:1b,NoGravity:1b,CustomNameVisible:1b,CustomName:\"Lucky Chest\"}",
+				"summon minecraft:armor_stand ~-6 ~0.3 ~6 {Invisible:1b,NoGravity:1b,CustomNameVisible:1b,CustomName:\"Shotgun\"}",
+				"summon minecraft:armor_stand ~-6 ~ ~6 {Invisible:1b,NoGravity:1b,CustomNameVisible:1b,CustomName:\"900 Gold\"}")) {
+			world.getServer().runCommand("execute at @p run " + cmd);
+		}
+		for (int n = 0; n < 6; n++) {
+			world.getServer().runCommand("execute at @p run summon minecraft:husk ~-6 ~ ~-6 {NoAI:1b,Silent:1b}");
+		}
+		// Walk the corners: the map frames the area you have been in.
+		for (String step : List.of("~-10 ~ ~-10", "~20 ~ ~", "~ ~ ~20", "~-20 ~ ~", "~10 ~ ~-10")) {
+			world.getServer().runCommand("execute as @p at @s run tp @s " + step);
+			context.waitTicks(15);
+		}
+		context.waitFor(client -> {
+			StratMap map = mod.maps().current();
+			return map != null && !map.floors().levels().isEmpty() && map.markers().all().size() >= 2 && !map.spawns().points().isEmpty();
+		}, 400);
+		context.runOnClient(client -> {
+			StratMap map = mod.maps().current();
+			if (map.terrain().bounds() == null || map.terrain().bounds().width() < 25) {
+				throw new AssertionError("Terrain not scanned: " + map.terrain().bounds());
+			}
+			List<String> kinds = map.markers().all().stream().map(m -> m.kind().name()).sorted().toList();
+			if (!kinds.equals(List.of("CHEST", "SHOP"))) {
+				throw new AssertionError("Holograms not learned as chest and shop: " + kinds);
+			}
+			mod.maps().publish(client.player.getBlockY(), client.player.getX(), client.player.getZ(), client.player.getYRot());
+			String state = get(mod.overlayUrl() + "api/state");
+			if (!state.contains("\"Gametest Arena\"")) {
+				throw new AssertionError("Map not in the overlay state: " + state);
+			}
+			int floor = map.floors().nearest(client.player.getBlockY());
+			if (status(mod.overlayUrl() + "api/map.png?map=Gametest%20Arena&floor=" + floor) != 200) {
+				throw new AssertionError("Map PNG not served");
+			}
+		});
+		context.setScreen(() -> new StatsScreen(mod, null).show(StatsScreen.Page.MAP));
+		context.waitTicks(5);
+		context.takeScreenshot("rsk_stats_map");
+		context.setScreen(() -> null);
+		context.runOnClient(client -> mod.maps().leave());
+		context.waitFor(client -> Files.exists(client.gameDirectory.toPath().resolve("rainsstreamkit/maps/Gametest Arena/terrain.bin.gz")), 100);
+	}
+
+	private static int status(String url) {
+		try (HttpClient http = HttpClient.newHttpClient()) {
+			return http.send(HttpRequest.newBuilder(URI.create(url)).build(), HttpResponse.BodyHandlers.discarding()).statusCode();
+		} catch (Exception e) {
+			throw new AssertionError("GET " + url + " failed", e);
 		}
 	}
 

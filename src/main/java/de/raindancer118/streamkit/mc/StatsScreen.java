@@ -35,7 +35,7 @@ import java.util.function.Consumer;
  */
 public final class StatsScreen extends Screen {
 	public enum Page {
-		GAME("Game"), HISTORY("History"), BESTS("Bests"), TONIGHT("Tonight");
+		GAME("Game"), MAP("Map"), HISTORY("History"), BESTS("Bests"), TONIGHT("Tonight");
 
 		final String title;
 
@@ -64,6 +64,7 @@ public final class StatsScreen extends Screen {
 	private JsonObject picked;
 	private List<JsonObject> history = List.of();
 	private final List<int[]> historyRows = new ArrayList<>();
+	private MapView mapView;
 
 	public StatsScreen(StreamKit mod, Screen parent) {
 		super(Component.literal("Rain's Hypixel Stream Kit"));
@@ -104,6 +105,29 @@ public final class StatsScreen extends Screen {
 						rebuildWidgets();
 					})
 					.bounds(contentLeft() + contentWidth() - 90, contentTop - 5, 90, 16).build());
+		}
+		if (page == Page.MAP) {
+			if (mapView == null) {
+				mapView = new MapView(mod);
+			}
+			var map = mapView.map();
+			int right = contentLeft() + contentWidth();
+			if (map != null) {
+				Button floorButton = Button.builder(Component.literal(mapView.floorLabel(map)), b -> {
+							mapView.nextFloor(map);
+							b.setMessage(Component.literal(mapView.floorLabel(map)));
+						})
+						.bounds(right - 90, contentTop - 5, 90, 16).build();
+				floorButton.active = map.floors().levels().size() > 1;
+				addRenderableWidget(floorButton);
+				if (mapView.hasManyMaps()) {
+					addRenderableWidget(Button.builder(Component.literal("Next map"), b -> {
+								mapView.nextMap();
+								rebuildWidgets();
+							})
+							.bounds(right - 184, contentTop - 5, 90, 16).build());
+				}
+			}
 		}
 		if (page == Page.TONIGHT) {
 			addRenderableWidget(Button.builder(Component.literal("Start over"), b -> {
@@ -268,6 +292,14 @@ public final class StatsScreen extends Screen {
 		g.disableScissor();
 	}
 
+	private void drawMap(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		text(g, "§f" + mapView.mapLabel() + (mod.maps().current() != null && mod.maps().current().name().equals(mapView.mapLabel()) ? "  §aLive" : ""),
+				contentLeft(), contentTop);
+		if (!mapView.draw(g, contentLeft(), contentTop + 14, contentWidth(), contentBottom - contentTop - 14, mouseX, mouseY)) {
+			empty(g, "No map yet", "Play Zombies and the map fills in as you walk around.");
+		}
+	}
+
 	private void drawTonight(GuiGraphicsExtractor g) {
 		JsonObject s = mod.zombies().session().json();
 		Boards.Board board = Boards.session(s);
@@ -305,6 +337,7 @@ public final class StatsScreen extends Screen {
 			case HISTORY -> drawHistory(g, mouseX, mouseY);
 			case BESTS -> drawBests(g);
 			case TONIGHT -> drawTonight(g);
+			case MAP -> drawMap(g, mouseX, mouseY);
 		}
 		scroll = Math.clamp(scroll, 0, Math.max(0, contentHeight - (contentBottom - contentTop) + 20));
 	}
@@ -330,11 +363,32 @@ public final class StatsScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY) {
+		if (page == Page.MAP && deltaY != 0) {
+			mapView.zoom(deltaY);
+			return true;
+		}
 		if (deltaY != 0) {
 			scroll -= (int) Math.round(deltaY * 20);
 			return true;
 		}
 		return super.mouseScrolled(mouseX, mouseY, deltaX, deltaY);
+	}
+
+	@Override
+	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+		if (page == Page.MAP && mapView != null) {
+			mapView.pan(dx, dy);
+			return true;
+		}
+		return super.mouseDragged(event, dx, dy);
+	}
+
+	@Override
+	public void removed() {
+		if (mapView != null) {
+			mapView.close();
+		}
+		super.removed();
 	}
 
 	@Override

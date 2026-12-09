@@ -10,12 +10,15 @@ import de.raindancer118.streamkit.core.StateHub;
 import de.raindancer118.streamkit.core.Text;
 import de.raindancer118.streamkit.core.obs.ObsClient;
 import de.raindancer118.streamkit.mc.Commands;
+import de.raindancer118.streamkit.mc.MapScanner;
 import de.raindancer118.streamkit.mc.Sidebar;
 import de.raindancer118.streamkit.mc.StreamKitHud;
 import de.raindancer118.streamkit.mc.StatsScreen;
 import de.raindancer118.streamkit.zombies.Boards;
 import de.raindancer118.streamkit.zombies.ShotTracker;
 import de.raindancer118.streamkit.zombies.ZombiesModule;
+import de.raindancer118.streamkit.zombies.map.MapLibrary;
+import net.minecraft.world.level.material.MapColor;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -72,6 +75,8 @@ public final class StreamKit implements ClientModInitializer {
 	private ClipDirector clips;
 	private ZombiesModule zombies;
 	private ShotTracker shots;
+	private MapLibrary maps;
+	private final MapScanner mapScanner = new MapScanner();
 	private ExecutorService io;
 	private long tick;
 	private KeyMapping clipKey;
@@ -105,6 +110,8 @@ public final class StreamKit implements ClientModInitializer {
 		announcedGame = zombies.lastGame();
 		shots = new ShotTracker(outcome -> zombies.shot(outcome));
 		hub.put("session", zombies.session().json());
+		maps = new MapLibrary(dataDir.resolve("maps"), hub, io,
+				id -> MapColor.byId(id >> 2).calculateARGBColor(MapColor.Brightness.byId(id & 3)));
 		startServer();
 
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
@@ -136,6 +143,11 @@ public final class StreamKit implements ClientModInitializer {
 	private void location(String serverType, String mode, String map) {
 		boolean wasIn = zombies.inGame();
 		zombies.location(serverType, mode, map);
+		if (serverType != null && mode != null && map != null && mode.toUpperCase().startsWith("ZOMBIES")) {
+			maps.enter(map);
+		} else {
+			maps.leave();
+		}
 		lastSidebar = List.of();
 		lastHealth = -1;
 		if (!wasIn && serverType != null && mode != null && mode.toUpperCase().startsWith("ZOMBIES") && config.obsEnabled && config.obsStartReplayBuffer) {
@@ -183,6 +195,15 @@ public final class StreamKit implements ClientModInitializer {
 					zombies.sidebarChanged(lines);
 					zombies.sidebar(lines);
 				}
+			}
+		}
+		mapScanner.tick(mc, maps.current(), tick);
+		if (player != null && maps.current() != null) {
+			if (tick % 10 == 0) {
+				maps.publish(player.getBlockY(), player.getX(), player.getZ(), player.getYRot());
+			}
+			if (tick % 1200 == 0) {
+				maps.saveSoon();
 			}
 		}
 		zombies.tick();
@@ -278,6 +299,13 @@ public final class StreamKit implements ClientModInitializer {
 	private void startServer() {
 		try {
 			server = new OverlayServer(hub, dataDir, config.overlayPort);
+			server.image("/api/map.png", q -> {
+				try {
+					return maps.png(q.getOrDefault("map", ""), Integer.parseInt(q.getOrDefault("floor", "0")));
+				} catch (NumberFormatException e) {
+					return null;
+				}
+			});
 			serverError = null;
 		} catch (IOException e) {
 			server = null;
@@ -329,6 +357,10 @@ public final class StreamKit implements ClientModInitializer {
 		return clips;
 	}
 
+	public MapLibrary maps() {
+		return maps;
+	}
+
 	public ZombiesModule zombies() {
 		return zombies;
 	}
@@ -350,6 +382,7 @@ public final class StreamKit implements ClientModInitializer {
 	}
 
 	private void shutdown() {
+		maps.leave();
 		if (server != null) {
 			server.close();
 		}
@@ -357,5 +390,11 @@ public final class StreamKit implements ClientModInitializer {
 			obs.close();
 		}
 		io.shutdown();
+		try {
+			// The io thread is a daemon: wait for the last map save before the JVM goes.
+			io.awaitTermination(3, java.util.concurrent.TimeUnit.SECONDS);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
 	}
 }
