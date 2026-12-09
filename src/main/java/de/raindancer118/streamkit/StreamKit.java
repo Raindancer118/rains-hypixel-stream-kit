@@ -1,0 +1,361 @@
+package de.raindancer118.streamkit;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.InputConstants;
+import de.raindancer118.streamkit.core.ClipDirector;
+import de.raindancer118.streamkit.core.Config;
+import de.raindancer118.streamkit.core.OverlayServer;
+import de.raindancer118.streamkit.core.StateHub;
+import de.raindancer118.streamkit.core.Text;
+import de.raindancer118.streamkit.core.obs.ObsClient;
+import de.raindancer118.streamkit.mc.Commands;
+import de.raindancer118.streamkit.mc.Sidebar;
+import de.raindancer118.streamkit.mc.StreamKitHud;
+import de.raindancer118.streamkit.mc.StatsScreen;
+import de.raindancer118.streamkit.zombies.Boards;
+import de.raindancer118.streamkit.zombies.ShotTracker;
+import de.raindancer118.streamkit.zombies.ZombiesModule;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.loader.api.FabricLoader;
+import net.hypixel.data.type.ServerType;
+import net.hypixel.modapi.HypixelModAPI;
+import net.hypixel.modapi.packet.impl.clientbound.event.ClientboundLocationPacket;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public final class StreamKit implements ClientModInitializer {
+	public static final String MOD_ID = "rainsstreamkit";
+	public static final Logger LOG = LoggerFactory.getLogger("Rain's Hypixel Stream Kit");
+	public static final int ACCENT = 0xE5484D;
+
+	private static StreamKit instance;
+
+	private Path dataDir;
+	private Path configFile;
+	private volatile Config config;
+	private final StateHub hub = new StateHub();
+	private OverlayServer server;
+	private String serverError;
+	private ObsClient obs;
+	private String obsKey;
+	private ClipDirector clips;
+	private ZombiesModule zombies;
+	private ShotTracker shots;
+	private ExecutorService io;
+	private long tick;
+	private KeyMapping clipKey;
+	private KeyMapping openKey;
+	private JsonObject announcedGame;
+	private Screen pendingScreen;
+	private List<String> lastSidebar = List.of();
+	private float lastHealth = -1;
+	private boolean warnedServer;
+
+	public static StreamKit get() {
+		return instance;
+	}
+
+	@Override
+	public void onInitializeClient() {
+		instance = this;
+		dataDir = FabricLoader.getInstance().getGameDir().resolve(MOD_ID);
+		configFile = FabricLoader.getInstance().getConfigDir().resolve(MOD_ID + ".json");
+		config = Config.load(configFile);
+		io = Executors.newSingleThreadExecutor(r -> {
+			Thread t = new Thread(r, "streamkit-io");
+			t.setDaemon(true);
+			return t;
+		});
+
+		clips = new ClipDirector(this::saveClip, System::currentTimeMillis, config.clipCooldownSeconds * 1000L,
+				clip -> Minecraft.getInstance().execute(() -> clipDone(clip)));
+		clips.setEnabled(config.clipsEnabled);
+		zombies = new ZombiesModule(dataDir, hub, clips, () -> config, io, System::currentTimeMillis);
+		announcedGame = zombies.lastGame();
+		shots = new ShotTracker(outcome -> zombies.shot(outcome));
+		hub.put("session", zombies.session().json());
+		startServer();
+
+		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
+		clipKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rainsstreamkit.clip", InputConstants.Type.KEYBOARD, InputConstants.KEY_F9, category));
+		openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rainsstreamkit.open", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category));
+
+		ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+			// The action bar is taken from Hud.setOverlayMessage, which also sees the dedicated packet.
+			if (!overlay) {
+				zombies.chat(message.getString());
+			}
+		});
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> mc.execute(this::announceServerProblem));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> mc.execute(() -> location(null, null, null)));
+		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> shutdown());
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> Commands.register(dispatcher, this));
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "hud"), new StreamKitHud(this));
+
+		HypixelModAPI api = HypixelModAPI.getInstance();
+		api.subscribeToEventPacket(ClientboundLocationPacket.class);
+		api.createHandler(ClientboundLocationPacket.class, packet -> Minecraft.getInstance().execute(() -> location(
+				packet.getServerType().map(ServerType::name).orElse(null),
+				packet.getMode().orElse(null),
+				packet.getMap().orElse(null))));
+		LOG.info("Overlays at {}", server == null ? "(not running: " + serverError + ")" : server.url("stats"));
+	}
+
+	private void location(String serverType, String mode, String map) {
+		boolean wasIn = zombies.inGame();
+		zombies.location(serverType, mode, map);
+		lastSidebar = List.of();
+		lastHealth = -1;
+		if (!wasIn && serverType != null && mode != null && mode.toUpperCase().startsWith("ZOMBIES") && config.obsEnabled && config.obsStartReplayBuffer) {
+			obs().replayBufferActive()
+					.thenCompose(active -> active ? CompletableFuture.completedFuture(null) : obs().startReplayBuffer())
+					.exceptionally(e -> null);
+		}
+	}
+
+	private void tick(Minecraft mc) {
+		tick++;
+		if (pendingScreen != null) {
+			mc.gui.setScreen(pendingScreen);
+			pendingScreen = null;
+		}
+		while (clipKey.consumeClick()) {
+			clips.manual();
+		}
+		while (openKey.consumeClick()) {
+			mc.gui.setScreen(new StatsScreen(this, mc.gui.screen()));
+		}
+
+		LocalPlayer player = mc.player;
+		if (player != null && mc.level != null) {
+			zombies.ownName(mc.getUser().getName());
+			if (zombies.inGame()) {
+				ItemStack held = player.getInventory().getSelectedItem();
+				shots.tick(tick, new ShotTracker.Sample(
+						held.isEmpty() ? -1 : player.getInventory().getSelectedSlot(),
+						held.isEmpty() ? "" : Text.plain(held.getHoverName().getString()),
+						held.getCount(),
+						player.experienceLevel,
+						mc.options.keyUse.isDown(),
+						vec(player.getEyePosition()),
+						vec(player.getViewVector(1f))));
+			}
+			if (player.getHealth() != lastHealth) {
+				lastHealth = player.getHealth();
+				zombies.health(player.getHealth(), player.getMaxHealth());
+			}
+			if (tick % 5 == 0) {
+				List<String> lines = Sidebar.read(mc.level);
+				if (!lines.equals(lastSidebar)) {
+					lastSidebar = lines;
+					zombies.sidebarChanged(lines);
+					zombies.sidebar(lines);
+				}
+			}
+		}
+		zombies.tick();
+		clips.tick();
+		announceFinishedGame();
+	}
+
+	/** One chat line per finished game: the result, hover for the recap, click for every stat. */
+	private void announceFinishedGame() {
+		JsonObject last = zombies.lastGame();
+		if (last == announcedGame) {
+			return;
+		}
+		announcedGame = last;
+		if (last == null || !config.recapChat) {
+			return;
+		}
+		MutableComponent hover = Component.empty();
+		List<String> tip = Boards.tooltip(last);
+		for (int n = 0; n < tip.size(); n++) {
+			hover.append(Component.literal(tip.get(n) + (n < tip.size() - 1 ? "\n" : "")));
+		}
+		String result = Boards.bool(last, "won") ? "§6Won " : "§cRound " + last.get("round").getAsInt() + " §7on ";
+		say(Component.literal(result + "§f" + Boards.str(last, "map", "Zombies") + " §8· ")
+				.append(Component.literal("§bAll stats").withStyle(s -> s
+						.withClickEvent(new ClickEvent.RunCommand("rsk"))
+						.withHoverEvent(new HoverEvent.ShowText(hover)))));
+	}
+
+	/** A mob took damage; from the hurt-animation and damage-event packets. */
+	public void hurt(int entityId) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null || !zombies.inGame()) {
+			return;
+		}
+		Entity entity = mc.level.getEntity(entityId);
+		if (entity instanceof LivingEntity && !(entity instanceof Player)) {
+			AABB b = entity.getBoundingBox();
+			shots.hurt(tick, entityId, new ShotTracker.Box(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ));
+		}
+	}
+
+	public void title(Component text) {
+		zombies.title(text.getString());
+	}
+
+	public void subtitle(Component text) {
+		zombies.subtitle(text.getString());
+	}
+
+	public void actionBar(Component text) {
+		zombies.actionBar(text.getString());
+	}
+
+	private CompletableFuture<String> saveClip() {
+		if (!config.obsEnabled) {
+			return CompletableFuture.failedFuture(new IllegalStateException("OBS is off. Turn it on in /rsk"));
+		}
+		return obs().saveReplayBuffer();
+	}
+
+	private void clipDone(ClipDirector.Clip clip) {
+		JsonObject event = new JsonObject();
+		event.addProperty("reason", clip.reason());
+		JsonArray labels = new JsonArray();
+		clip.labels().forEach(labels::add);
+		event.add("labels", labels);
+		if (clip.path() != null) {
+			event.addProperty("path", clip.path());
+		}
+		if (clip.error() != null) {
+			event.addProperty("error", clip.error());
+			say(Component.literal("Clip failed: " + clip.error()).withStyle(ChatFormatting.GRAY));
+		} else {
+			zombies.clipSaved();
+			say(Component.literal("Clip saved: " + String.join(" · ", clip.labels())).withStyle(ChatFormatting.GRAY));
+		}
+		hub.event("clip", event);
+	}
+
+	public synchronized ObsClient obs() {
+		String key = config.obsHost + ":" + config.obsPort + ":" + config.obsPassword.hashCode();
+		if (obs == null || !key.equals(obsKey)) {
+			if (obs != null) {
+				obs.close();
+			}
+			obs = new ObsClient(config.obsHost, config.obsPort, config.obsPassword);
+			obsKey = key;
+		}
+		return obs;
+	}
+
+	private void startServer() {
+		try {
+			server = new OverlayServer(hub, dataDir, config.overlayPort);
+			serverError = null;
+		} catch (IOException e) {
+			server = null;
+			serverError = "port " + config.overlayPort + " is taken";
+			LOG.warn("Overlay server did not start: {}", e.toString());
+		}
+	}
+
+	private void announceServerProblem() {
+		if (server == null && !warnedServer) {
+			warnedServer = true;
+			say(Component.literal("Overlays are off: " + serverError + ". Pick another port in /rsk.").withStyle(ChatFormatting.GRAY));
+		}
+	}
+
+	public Config config() {
+		return config;
+	}
+
+	/** Saves and applies new settings; restarts the overlay server only when its port changed. */
+	public void apply(Config updated) {
+		int oldPort = config.overlayPort;
+		config = updated;
+		clips.setCooldownMs(updated.clipCooldownSeconds * 1000L);
+		clips.setEnabled(updated.clipsEnabled);
+		if (server == null || oldPort != updated.overlayPort) {
+			if (server != null) {
+				server.close();
+			}
+			startServer();
+			warnedServer = false;
+		}
+		try {
+			updated.save(configFile);
+		} catch (IOException e) {
+			LOG.warn("Could not save settings: {}", e.toString());
+		}
+	}
+
+	public String overlayUrl() {
+		return server == null ? null : "http://127.0.0.1:" + server.port() + "/";
+	}
+
+	public String serverError() {
+		return serverError;
+	}
+
+	public ClipDirector clips() {
+		return clips;
+	}
+
+	public ZombiesModule zombies() {
+		return zombies;
+	}
+
+	public void openLater(Screen screen) {
+		pendingScreen = screen;
+	}
+
+	public static void say(Component message) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player != null) {
+			MutableComponent prefix = Component.literal("RSK ").withColor(ACCENT);
+			mc.player.sendSystemMessage(prefix.append(message));
+		}
+	}
+
+	private static ShotTracker.Vec vec(Vec3 v) {
+		return new ShotTracker.Vec(v.x, v.y, v.z);
+	}
+
+	private void shutdown() {
+		if (server != null) {
+			server.close();
+		}
+		if (obs != null) {
+			obs.close();
+		}
+		io.shutdown();
+	}
+}
