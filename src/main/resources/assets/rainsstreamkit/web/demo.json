@@ -1,26 +1,132 @@
 {
 	"zombies": {
-		"map": "Bad Blood", "difficulty": "Hard", "round": 18, "started": true, "ended": false, "won": false, "newBest": true,
-		"player": "Raindancer118", "elapsedMs": 1094300, "roundElapsedMs": 23400,
+		"map": "Bad Blood",
+		"difficulty": "Hard",
+		"round": 18,
+		"started": true,
+		"ended": false,
+		"won": false,
+		"newBest": true,
+		"player": "Raindancer118",
+		"elapsedMs": 1094300,
+		"roundElapsedMs": 23400,
 		"splits": [
-			{"round": 12, "ms": 52100, "cumulativeMs": 598000, "deltaMs": -4200},
-			{"round": 13, "ms": 61800, "cumulativeMs": 659800, "deltaMs": -1900},
-			{"round": 14, "ms": 70400, "cumulativeMs": 730200, "deltaMs": 2300},
-			{"round": 15, "ms": 66000, "cumulativeMs": 796200, "deltaMs": 900},
-			{"round": 16, "ms": 128900, "cumulativeMs": 925100, "deltaMs": -6100},
-			{"round": 17, "ms": 145800, "cumulativeMs": 1070900, "deltaMs": -8700}
+			{
+				"round": 12,
+				"ms": 52100,
+				"cumulativeMs": 598000,
+				"deltaMs": -4200
+			},
+			{
+				"round": 13,
+				"ms": 61800,
+				"cumulativeMs": 659800,
+				"deltaMs": -1900
+			},
+			{
+				"round": 14,
+				"ms": 70400,
+				"cumulativeMs": 730200,
+				"deltaMs": 2300
+			},
+			{
+				"round": 15,
+				"ms": 66000,
+				"cumulativeMs": 796200,
+				"deltaMs": 900
+			},
+			{
+				"round": 16,
+				"ms": 128900,
+				"cumulativeMs": 925100,
+				"deltaMs": -6100
+			},
+			{
+				"round": 17,
+				"ms": 145800,
+				"cumulativeMs": 1070900,
+				"deltaMs": -8700
+			}
 		],
-		"pb": {"bestRound": 17},
-		"gold": {"earned": 18450, "drops": 912, "spent": 16900, "current": 1550, "earnedBy": {}, "spentBy": {}},
-		"accuracy": {"shots": 1284, "hits": 911, "headshots": 274, "byWeapon": [
-			{"name": "Rainbow Rifle", "shots": 540, "hits": 401, "headshots": 141},
-			{"name": "Shotgun", "shots": 388, "hits": 300, "headshots": 52},
-			{"name": "Pistol", "shots": 214, "hits": 131, "headshots": 61},
-			{"name": "Zombie Zapper", "shots": 142, "hits": 79, "headshots": 20}
-		], "byRound": []},
-		"survival": {"downs": 2, "revivesGiven": 5, "revivesReceived": 1, "downedMs": 14000, "damageTaken": 212, "minHealth": 2, "maxHealth": 20, "knockedBy": {}},
-		"luckyChest": [], "powerUps": {}, "doors": [], "windowsRepaired": 31
+		"pb": {
+			"bestRound": 17
+		},
+		"gold": {
+			"earned": 18450,
+			"drops": 912,
+			"spent": 16900,
+			"current": 1550,
+			"earnedBy": {},
+			"spentBy": {}
+		},
+		"accuracy": {
+			"shots": 1284,
+			"hits": 911,
+			"headshots": 274,
+			"byWeapon": [
+				{
+					"name": "Rainbow Rifle",
+					"shots": 540,
+					"hits": 401,
+					"headshots": 141
+				},
+				{
+					"name": "Shotgun",
+					"shots": 388,
+					"hits": 300,
+					"headshots": 52
+				},
+				{
+					"name": "Pistol",
+					"shots": 214,
+					"hits": 131,
+					"headshots": 61
+				},
+				{
+					"name": "Zombie Zapper",
+					"shots": 142,
+					"hits": 79,
+					"headshots": 20
+				}
+			],
+			"byRound": []
+		},
+		"survival": {
+			"downs": 2,
+			"revivesGiven": 5,
+			"revivesReceived": 1,
+			"downedMs": 14000,
+			"damageTaken": 212,
+			"minHealth": 2,
+			"maxHealth": 20,
+			"knockedBy": {}
+		},
+		"luckyChest": [
+			{
+				"item": "Zombie Zapper",
+				"round": 6
+			}
+		],
+		"powerUps": {},
+		"doors": [],
+		"windowsRepaired": 31
 	},
-	"session": {"games": 4, "bestRound": 23, "shots": 4210, "hits": 2890, "headshots": 790, "gold": 61200, "revives": 14, "clips": 6},
-	"clip": {"reason": "clutch-revive", "labels": ["Revived Friend on 2 hearts"]}
+	"session": {
+		"games": 4,
+		"bestRound": 23,
+		"shots": 4210,
+		"hits": 2890,
+		"headshots": 790,
+		"gold": 61200,
+		"revives": 14,
+		"clips": 6,
+		"bestMap": "Dead End",
+		"downs": 5
+	},
+	"clip": {
+		"reason": "clutch-revive",
+		"labels": [
+			"Revived Friend on 2 hearts"
+		]
+	}
 }

@@ -3,35 +3,57 @@
 <head>
 	<meta charset="utf-8">
 	<title>Rain's Hypixel Stream Kit · Overlays</title>
-	<link rel="stylesheet" href="/assets/overlay.css">
 	<style>
-		html, body { background: #0b0d10; overflow: auto; }
-		body { padding: 40px; max-width: 900px; }
-		h1 { font: 600 34px "Barlow Condensed", sans-serif; margin-bottom: 6px; }
-		p { color: var(--muted); margin-bottom: 26px; max-width: 60ch; }
-		table { border-collapse: collapse; width: 100%; }
-		td { padding: 12px 10px; border-top: 1px solid var(--line); vertical-align: top; }
-		td:first-child { width: 110px; font-family: "Barlow Condensed", sans-serif; font-size: 20px; font-weight: 600; }
-		code { color: var(--text); font-size: 14px; user-select: all; }
-		.size { color: var(--muted); font-size: 13px; }
+		@font-face { font-family: "Monocraft"; src: url("/assets/Monocraft.ttf"); }
+		* { box-sizing: border-box; margin: 0; padding: 0; }
+		body { background: #1b1b1b; color: #e0e0e0; font: 15px/1.5 system-ui, sans-serif; padding: 40px 20px; }
+		main { max-width: 1100px; margin: 0 auto; }
+		h1 { font: 24px/1.2 "Monocraft", monospace; color: #ffff55; text-shadow: 3px 3px 0 #3f3f15; -webkit-font-smoothing: none; }
+		p { color: #aaa; margin: 8px 0 32px; max-width: 70ch; }
+		code { color: #fff; font: 14px "Monocraft", monospace; user-select: all; }
+		.views { border-top: 1px solid #333; }
+		.view { display: grid; grid-template-columns: 1fr 520px; gap: 24px; padding: 20px 0; border-bottom: 1px solid #333; align-items: start; }
+		.view h2 { font: 16px "Monocraft", monospace; color: #fff; margin-bottom: 4px; }
+		.view .what { color: #aaa; margin-top: 6px; }
+		.view .size { color: #777; }
+		.view iframe { width: 520px; height: 220px; border: 0; background: #3b4a39; }
+		#live { font: 14px "Monocraft", monospace; color: #777; margin-bottom: 24px; }
+		#live.on { color: #55ff55; }
+		@media (max-width: 860px) { .view { grid-template-columns: 1fr; } .view iframe { width: 100%; } }
 	</style>
 </head>
 <body>
+<main>
 	<h1>Overlays</h1>
-	<p>Add each one in OBS as a Browser Source with the URL below. Background is transparent. Append
-		<code>?scale=1.5</code> to make any of them bigger, or <code>?demo</code> to see sample values while you place them.</p>
-	<table id="views"></table>
-	<script>
-		const views = [
-			["stats", "Round, timer, accuracy, headshots, gold, downs. One strip.", "700 × 70"],
-			["splits", "Round times with the gap to your best run on this map.", "320 × 360"],
-			["weapons", "Accuracy and headshots per gun.", "320 × 300"],
-			["recap", "The game summary, shown at game over for 30 s. ?hold=60 to keep it longer, ?hold=0 forever.", "780 × 420"],
-			["session", "Tonight so far: games, best round, accuracy, clips.", "420 × 140"],
-			["clips", "A short note on stream whenever a clip is saved.", "420 × 60"],
-		];
-		document.getElementById("views").innerHTML = views.map(([v, what, size]) =>
-			`<tr><td>${v}</td><td><code>${location.origin}/overlay/${v}</code><br>${what} <span class="size">${size}</span></td></tr>`).join("");
-	</script>
+	<p>Add each one in OBS as a Browser Source with its URL. The background is transparent. Append
+		<code>?scale=1.5</code> to make one bigger, or <code>?demo</code> for sample values while you place it.
+		Lines you switch off under /rsk disappear here too.</p>
+	<div id="live">Not connected to the game</div>
+	<div class="views" id="views"></div>
+</main>
+<script>
+	const views = [
+		["stats", "Your game as a sidebar: round, timer, accuracy, gold, downs.", "300 × 300"],
+		["splits", "Round times with the gap to your best run on this map.", "320 × 330"],
+		["weapons", "Accuracy and headshots per gun.", "360 × 180"],
+		["recap", "The finished game as an item tooltip, shown for 30 s. ?hold=60 keeps it longer, ?hold=0 forever.", "520 × 420"],
+		["session", "Tonight so far.", "330 × 280"],
+		["clips", "A toast whenever a clip is saved.", "520 × 120"],
+	];
+	document.getElementById("views").innerHTML = views.map(([v, what, size]) => `
+		<div class="view">
+			<div><h2>${v}</h2><code>${location.origin}/overlay/${v}</code>
+			<div class="what">${what} <span class="size">${size}</span></div></div>
+			<iframe src="/overlay/${v}?demo&hold=0&scale=0.67" title="${v} preview"></iframe>
+		</div>`).join("");
+	const live = document.getElementById("live");
+	const events = new EventSource("/api/events");
+	events.addEventListener("state", e => {
+		const z = JSON.parse(e.data).zombies;
+		live.className = "on";
+		live.textContent = z ? `Connected · ${z.map} round ${z.round}` : "Connected · waiting for a Zombies game";
+	});
+	events.onerror = () => { live.className = ""; live.textContent = "Not connected to the game"; };
+</script>
 </body>
 </html>
