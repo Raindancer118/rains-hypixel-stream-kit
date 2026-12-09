@@ -204,24 +204,31 @@ public class StreamKitStartupTest implements FabricClientGameTest {
 				throw new AssertionError("Map not in the overlay state: " + state);
 			}
 			int floor = map.floors().nearest(client.player.getBlockY());
-			if (status(mod.overlayUrl() + "api/map.png?map=Gametest%20Arena&floor=" + floor) != 200) {
-				throw new AssertionError("Map PNG not served");
+			var view = map.view(floor, client.player.getX(), client.player.getZ());
+			String png = mod.overlayUrl() + "api/map.png?map=Gametest%20Arena&floor=" + floor + "&roofs=1&x=" + view.minX() + "&z=" + view.minZ()
+					+ "&w=" + view.width() + "&h=" + view.height() + "&px=8";
+			try (HttpClient http = HttpClient.newHttpClient()) {
+				HttpResponse<byte[]> res = http.send(HttpRequest.newBuilder(URI.create(png)).build(), HttpResponse.BodyHandlers.ofByteArray());
+				if (res.statusCode() != 200) {
+					throw new AssertionError("Map PNG not served: " + res.statusCode());
+				}
+				// Kept next to the screenshots so the overlay picture can be looked at too.
+				Path out = client.gameDirectory.toPath().resolve("screenshots/rsk_overlay_map.png");
+				Files.createDirectories(out.getParent());
+				Files.write(out, res.body());
+			} catch (java.io.IOException | InterruptedException e) {
+				throw new AssertionError("Map PNG failed", e);
 			}
 		});
 		context.setScreen(() -> new StatsScreen(mod, null).show(StatsScreen.Page.MAP));
 		context.waitTicks(5);
 		context.takeScreenshot("rsk_stats_map");
+		context.setScreen(() -> new StatsScreen(mod, null).show(StatsScreen.Page.MAP).withRoofs());
+		context.waitTicks(5);
+		context.takeScreenshot("rsk_stats_map_roofs");
 		context.setScreen(() -> null);
 		context.runOnClient(client -> mod.maps().leave());
 		context.waitFor(client -> Files.exists(client.gameDirectory.toPath().resolve("rainsstreamkit/maps/Gametest Arena/terrain.bin.gz")), 100);
-	}
-
-	private static int status(String url) {
-		try (HttpClient http = HttpClient.newHttpClient()) {
-			return http.send(HttpRequest.newBuilder(URI.create(url)).build(), HttpResponse.BodyHandlers.discarding()).statusCode();
-		} catch (Exception e) {
-			throw new AssertionError("GET " + url + " failed", e);
-		}
 	}
 
 	private static String get(String url) {

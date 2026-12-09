@@ -77,6 +77,17 @@ public final class StatsScreen extends Screen {
 		return this;
 	}
 
+	/** Opens the map tab with roofs on, as seen from the sky. */
+	public StatsScreen withRoofs() {
+		if (mapView == null) {
+			mapView = new MapView(mod, mod.blockTextures());
+		}
+		if (!mapView.roofs()) {
+			mapView.toggleRoofs();
+		}
+		return this;
+	}
+
 	public Page page() {
 		return page;
 	}
@@ -108,7 +119,7 @@ public final class StatsScreen extends Screen {
 		}
 		if (page == Page.MAP) {
 			if (mapView == null) {
-				mapView = new MapView(mod);
+				mapView = new MapView(mod, mod.blockTextures());
 			}
 			var map = mapView.map();
 			int right = contentLeft() + contentWidth();
@@ -118,14 +129,19 @@ public final class StatsScreen extends Screen {
 							b.setMessage(Component.literal(mapView.floorLabel(map)));
 						})
 						.bounds(right - 90, contentTop - 5, 90, 16).build();
-				floorButton.active = map.floors().levels().size() > 1;
+				floorButton.active = map.floors().levels().size() > 1 && !mapView.roofs();
 				addRenderableWidget(floorButton);
+				addRenderableWidget(Button.builder(Component.literal(mapView.roofs() ? "Roofs: on" : "Roofs: off"), b -> {
+							mapView.toggleRoofs();
+							rebuildWidgets();
+						})
+						.bounds(right - 184, contentTop - 5, 90, 16).build());
 				if (mapView.hasManyMaps()) {
 					addRenderableWidget(Button.builder(Component.literal("Next map"), b -> {
 								mapView.nextMap();
 								rebuildWidgets();
 							})
-							.bounds(right - 184, contentTop - 5, 90, 16).build());
+							.bounds(right - 278, contentTop - 5, 90, 16).build());
 				}
 			}
 		}

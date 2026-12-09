@@ -10,6 +10,7 @@ import de.raindancer118.streamkit.core.StateHub;
 import de.raindancer118.streamkit.core.Text;
 import de.raindancer118.streamkit.core.obs.ObsClient;
 import de.raindancer118.streamkit.mc.Commands;
+import de.raindancer118.streamkit.mc.BlockTextures;
 import de.raindancer118.streamkit.mc.MapScanner;
 import de.raindancer118.streamkit.mc.Sidebar;
 import de.raindancer118.streamkit.mc.StreamKitHud;
@@ -18,7 +19,7 @@ import de.raindancer118.streamkit.zombies.Boards;
 import de.raindancer118.streamkit.zombies.ShotTracker;
 import de.raindancer118.streamkit.zombies.ZombiesModule;
 import de.raindancer118.streamkit.zombies.map.MapLibrary;
-import net.minecraft.world.level.material.MapColor;
+import de.raindancer118.streamkit.zombies.map.Terrain;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -77,6 +78,7 @@ public final class StreamKit implements ClientModInitializer {
 	private ShotTracker shots;
 	private MapLibrary maps;
 	private final MapScanner mapScanner = new MapScanner();
+	private final BlockTextures blockTextures = new BlockTextures();
 	private ExecutorService io;
 	private long tick;
 	private KeyMapping clipKey;
@@ -110,8 +112,7 @@ public final class StreamKit implements ClientModInitializer {
 		announcedGame = zombies.lastGame();
 		shots = new ShotTracker(outcome -> zombies.shot(outcome));
 		hub.put("session", zombies.session().json());
-		maps = new MapLibrary(dataDir.resolve("maps"), hub, io,
-				id -> MapColor.byId(id >> 2).calculateARGBColor(MapColor.Brightness.byId(id & 3)));
+		maps = new MapLibrary(dataDir.resolve("maps"), hub, io, blockTextures);
 		startServer();
 
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
@@ -301,8 +302,12 @@ public final class StreamKit implements ClientModInitializer {
 			server = new OverlayServer(hub, dataDir, config.overlayPort);
 			server.image("/api/map.png", q -> {
 				try {
-					return maps.png(q.getOrDefault("map", ""), Integer.parseInt(q.getOrDefault("floor", "0")));
-				} catch (NumberFormatException e) {
+					int x = Integer.parseInt(q.get("x")), z = Integer.parseInt(q.get("z"));
+					Terrain.Bounds region = new Terrain.Bounds(x, z, x + Integer.parseInt(q.get("w")) - 1, z + Integer.parseInt(q.get("h")) - 1);
+					int px = Math.clamp(Integer.parseInt(q.getOrDefault("px", "8")), 1, BlockTextures.SIZE);
+					return maps.png(q.getOrDefault("map", ""), Integer.parseInt(q.getOrDefault("floor", "0")),
+							"1".equals(q.get("roofs")), region, px);
+				} catch (NumberFormatException | NullPointerException e) {
 					return null;
 				}
 			});
@@ -355,6 +360,10 @@ public final class StreamKit implements ClientModInitializer {
 
 	public ClipDirector clips() {
 		return clips;
+	}
+
+	public BlockTextures blockTextures() {
+		return blockTextures;
 	}
 
 	public MapLibrary maps() {

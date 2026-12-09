@@ -9,6 +9,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 
 import java.util.ArrayList;
@@ -102,19 +104,21 @@ public final class MapScanner {
 				runs.clear();
 				int[] run = null;
 				for (int y = yHi; y >= yLo; y--) {
-					MapColor colour = level.getBlockState(pos.set(x, y, z)).getMapColor(level, pos);
-					if (colour == MapColor.NONE) {
+					BlockState state = level.getBlockState(pos.set(x, y, z));
+					// Map colour NONE is air, glass, barriers: things you see through from above.
+					if (state.getMapColor(level, pos) == MapColor.NONE) {
 						run = null;
 						continue;
 					}
 					if (run == null) {
-						// bottom, top, top colour, wall colour
-						run = new int[]{y, y, colour.id, colour.id};
+						// bottom, top, top block, wall block
+						int block = Block.getId(state);
+						run = new int[]{y, y, block, block};
 						runs.add(run);
 					}
 					run[0] = y;
 					if (y == eye) {
-						run[3] = colour.id;
+						run[3] = Block.getId(state);
 					}
 				}
 				int n = runs.size();

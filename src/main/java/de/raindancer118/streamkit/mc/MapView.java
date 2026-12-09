@@ -2,6 +2,7 @@ package de.raindancer118.streamkit.mc;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import de.raindancer118.streamkit.StreamKit;
+import de.raindancer118.streamkit.zombies.map.BlockTiles;
 import de.raindancer118.streamkit.zombies.map.KnownWindows;
 import de.raindancer118.streamkit.zombies.map.Markers;
 import de.raindancer118.streamkit.zombies.map.Spawns;
@@ -14,8 +15,8 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.level.material.MapColor;
 
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -23,7 +24,12 @@ import java.util.Map;
 /** The strat map tab: one storey of a learned map, drawn like a map item, with its markers, spawns and you. */
 final class MapView {
 	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(StreamKit.MOD_ID, "strat_map");
-	private static final long REDRAW_MS = 500;
+	private static final long REDRAW_MS = 2000;
+	/** Blocks drawn around the default frame, so you can drag a little past it. */
+	private static final int MARGIN = 32;
+	/** Largest side of the texture in pixels; bigger regions get fewer pixels per block. */
+	private static final int MAX_PIXELS = 2560;
+	private static final int MAX_BLOCKS = 256;
 	private static final Map<Markers.Kind, String> CODES = Map.of(
 			Markers.Kind.CHEST, "§6", Markers.Kind.MACHINE, "§d", Markers.Kind.POWER, "§e",
 			Markers.Kind.DOOR, "§7", Markers.Kind.SHOP, "§b", Markers.Kind.OTHER, "§f");
@@ -42,11 +48,23 @@ final class MapView {
 	private double zoom = 1, panX, panZ;
 	private Terrain.Bounds framed;
 	private Terrain.Bounds texBounds;
+	private final BlockTextures textures;
+	private boolean roofs;
 	private String framedKey;
 	private long framedAt;
 
-	MapView(StreamKit mod) {
+	MapView(StreamKit mod, BlockTextures textures) {
 		this.mod = mod;
+		this.textures = textures;
+	}
+
+	boolean roofs() {
+		return roofs;
+	}
+
+	/** Roofs on is the view from the sky; off cuts the map open above your storey. */
+	void toggleRoofs() {
+		roofs = !roofs;
 	}
 
 	/** The map being played, else the one from the last game, else any learned one. */
@@ -123,17 +141,17 @@ final class MapView {
 			return false;
 		}
 		int f = floor(map);
-		upload(map, f, b);
-		// Place everything by the bounds the texture was drawn with; the scanned area may have grown since.
-		b = texBounds;
+		Terrain.Bounds v = frame(map, f);
 		Font font = Draw.font();
 		int mapH = height - 14;
-		Terrain.Bounds v = frame(map, f);
 		double scale = Math.min(width / (double) v.width(), mapH / (double) v.height()) * zoom;
 		if (scale >= 1 && zoom == 1) {
 			scale = Math.floor(scale);
 		}
-		int drawW = (int) Math.round(texW * scale), drawH = (int) Math.round(texH * scale);
+		upload(map, f, b, v, scale * Minecraft.getInstance().getWindow().getGuiScale());
+		// Place everything by the region the texture was drawn for; the scanned area may have grown since.
+		b = texBounds;
+		int drawW = (int) Math.round(b.width() * scale), drawH = (int) Math.round(b.height() * scale);
 		int x0 = left + (int) ((width - v.width() * scale) / 2 - (v.minX() - b.minX()) * scale + panX);
 		int y0 = top + (int) ((mapH - v.height() * scale) / 2 - (v.minZ() - b.minZ()) * scale + panZ);
 
@@ -203,31 +221,54 @@ final class MapView {
 		return framed;
 	}
 
-	/** Re-renders the texture when the storey changed or new terrain came in, at most twice a second. */
-	private void upload(StratMap map, int f, Terrain.Bounds b) {
-		String key = map.name() + "|" + f;
+	/**
+	 * Re-renders the texture for the frame plus a margin when the storey, roofs or region changed, and for new
+	 * terrain at most every two seconds. Textures get as many pixels per block as the screen shows, never more:
+	 * drawn smaller with nearest sampling they shimmer and tear along the quad's diagonal.
+	 */
+	private void upload(StratMap map, int f, Terrain.Bounds all, Terrain.Bounds frame, double screenPxPerBlock) {
+		Terrain.Bounds region = region(all, frame);
+		int px = 2;
+		while (px * 2 <= Math.min(BlockTextures.SIZE, screenPxPerBlock)) {
+			px *= 2;
+		}
+		int side = Math.max(region.width(), region.height());
+		while (px > 2 && side * px > MAX_PIXELS) {
+			px /= 2;
+		}
+		String key = map.name() + "|" + f + "|" + roofs + "|" + region + "|" + px;
 		long now = System.currentTimeMillis();
 		String full = key + "|" + map.terrain().revision();
-		boolean sameSize = b.equals(texBounds);
-		if (full.equals(drawnKey) || (sameSize && drawnKey != null && drawnKey.startsWith(key + "|") && now - drawnAt < REDRAW_MS)) {
+		if (full.equals(drawnKey) || (drawnKey != null && drawnKey.startsWith(key + "|") && now - drawnAt < REDRAW_MS)) {
 			return;
 		}
-		texBounds = b;
 		drawnKey = full;
 		drawnAt = now;
-		int[] ids = map.terrain().render(StratMap.cut(f), b);
-		if (texture == null || texW != b.width() || texH != b.height()) {
-			texW = b.width();
-			texH = b.height();
+		texBounds = region;
+		BufferedImage img = map.image(roofs ? StratMap.ROOFS : StratMap.cut(f), BlockTiles.scaled(textures, px), region);
+		if (texture == null || texW != img.getWidth() || texH != img.getHeight()) {
+			if (texture != null) {
+				Minecraft.getInstance().getTextureManager().release(TEXTURE);
+			}
+			texW = img.getWidth();
+			texH = img.getHeight();
 			texture = new DynamicTexture(() -> "Strat map", new NativeImage(texW, texH, true));
 			Minecraft.getInstance().getTextureManager().register(TEXTURE, texture);
 		}
 		NativeImage pixels = texture.getPixels();
-		for (int i = 0; i < ids.length; i++) {
-			int id = ids[i];
-			pixels.setPixel(i % texW, i / texW, id == 0 ? 0 : MapColor.byId(id >> 2).calculateARGBColor(MapColor.Brightness.byId(id & 3)));
+		for (int y = 0; y < texH; y++) {
+			for (int x = 0; x < texW; x++) {
+				pixels.setPixel(x, y, img.getRGB(x, y));
+			}
 		}
 		texture.upload();
+	}
+
+	private static Terrain.Bounds region(Terrain.Bounds all, Terrain.Bounds frame) {
+		int cx = (frame.minX() + frame.maxX()) / 2, cz = (frame.minZ() + frame.maxZ()) / 2;
+		int halfW = Math.min(frame.width() / 2 + MARGIN, MAX_BLOCKS / 2), halfH = Math.min(frame.height() / 2 + MARGIN, MAX_BLOCKS / 2);
+		return new Terrain.Bounds(Math.max(all.minX(), cx - halfW), Math.max(all.minZ(), cz - halfH),
+				Math.min(all.maxX(), cx + halfW), Math.min(all.maxZ(), cz + halfH));
 	}
 
 	void close() {
