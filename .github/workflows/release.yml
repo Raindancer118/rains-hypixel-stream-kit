@@ -1,0 +1,46 @@
+name: release
+
+# A tag is the release: pushing 0.2.0 builds the jar, proves the mod loads in a real client, and
+# publishes it. The tag has to match mod_version in gradle.properties.
+on:
+  push:
+    tags: [ '*.*.*' ]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Refuse a tag that disagrees with the mod version
+        run: |
+          declared=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          if [ "$declared" != "${GITHUB_REF_NAME}" ]; then
+            echo "tag ${GITHUB_REF_NAME} does not match mod_version ${declared}"
+            exit 1
+          fi
+          echo "VERSION=$declared" >> "$GITHUB_ENV"
+
+      - name: Build and unit test
+        run: ./gradlew build
+
+      - name: Client startup test
+        timeout-minutes: 15
+        run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Rain's Hypixel Stream Kit ${{ env.VERSION }} for Minecraft 26.3
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: build/libs/rainsstreamkit-mc26.3-${{ env.VERSION }}.jar

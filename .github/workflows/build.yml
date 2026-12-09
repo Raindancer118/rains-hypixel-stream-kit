@@ -1,0 +1,38 @@
+name: build
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build and unit test
+        run: ./gradlew build
+
+      - name: Client startup test
+        timeout-minutes: 15
+        # A real client, a staged Zombies game, every screen photographed.
+        run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rains-hypixel-stream-kit
+          path: build/libs/rainsstreamkit-mc26.3-*.jar
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: build/run/clientGameTest/screenshots
