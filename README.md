@@ -23,9 +23,9 @@ your history, your bests and tonight.
 While you play, the mod draws each Zombies map from above with the real block textures of your resource
 pack, from the chunks your client has loaded. Roofs off cuts the map open above your storey, roofs on
 shows it as seen from the sky. Machines, the Lucky Chest, shops and doors come from their floating name tags.
-Every window of Dead End, Bad Blood and Alien Arcadium is known from the start, and every room carries its name. On
+Every window of Dead End, Bad Blood and Alien Arcadium is known from the start, and every room carries its name, yours in yellow. On
 Prison, spawns are learned from where zombies first appear and get sharper over a few games. The view
-fits the area you have walked. Maps are kept in `rainsstreamkit/maps/`. Scroll to zoom, drag to move.
+fits the area you have walked. Maps are kept in `rainsstreamkit/maps/`. Scroll to zoom in where the mouse is, drag to move.
 
 ## On stream
 
@@ -68,8 +68,8 @@ between clips. The mod only saves and starts the replay buffer; it never switche
 
 The mod reads what the game already shows you: chat, titles, the action bar, the sidebar, your own
 held item and which mobs flash red when hit. It sends nothing to Hypixel, changes nothing in the
-world and draws nothing that helps you aim or find zombies. The map shows only fixed things and you:
-no live zombies, no other players. Accuracy and headshots are estimated from
+world and draws nothing that helps you aim or find zombies. The map shows fixed things, you, and
+teammates while they are on your screen; never live zombies. Accuracy and headshots are estimated from
 the look direction at the shot and the mob that took damage, so they are close, not exact.
 
 ## Requirements

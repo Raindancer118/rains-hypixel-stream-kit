@@ -134,7 +134,9 @@ function renderMap() {
 
 	const marks = (m.windows || []).concat(m.spawns || []).map(s => `<i class="mark spawn" style="${at(s.x, s.z)}"></i>`)
 		.concat((m.markers || []).map(k => `<i class="mark" style="${at(k.x + 0.5, k.z + 0.5)};background:${hex(MARK[k.kind] ?? 0xffffff)}"></i>`));
-	marks.push(`<i class="you" style="${at(m.you.x, m.you.z)};transform:rotate(${m.you.yaw + 180}deg)"></i>`);
+	marks.push(...(m.mates || []).map(p => `<i class="mark mate" style="${at(p.x, p.z)}"></i><b class="mate-name" style="${at(p.x, p.z)}">${esc(p.name)}</b>`));
+	marks.push(`<svg class="you" viewBox="-5 -6 10 12" style="${at(m.you.x, m.you.z)};transform:rotate(${m.you.yaw + 180}deg)">`
+		+ `<polygon points="0,-5 4,5 0,2.5 -4,5" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>`);
 	marks.push(...callouts(rooms, sx, sz, gutter, size));
 	document.getElementById("marks").innerHTML = marks.join("");
 }
@@ -147,7 +149,7 @@ function callouts(rooms, sx, sz, gutter, size) {
 	for (const r of rooms) {
 		const x = sx(r.x), y = sz(r.z);
 		if (x < gutter || x > gutter + size || y < 0 || y > size) continue;
-		sides[x < w / 2 ? 0 : 1].push({ name: r.name, x, y });
+		sides[x < w / 2 ? 0 : 1].push({ name: r.name, here: r.here, x, y });
 	}
 	const out = [`<i class="gutter" style="left:0;width:${gutter - 2 * U}px"></i>`, `<i class="gutter" style="right:0;width:${gutter - 2 * U}px"></i>`];
 	let svg = "";
@@ -157,9 +159,9 @@ function callouts(rooms, sx, sz, gutter, size) {
 		list.forEach((a, i) => {
 			const ly = tops[i] + line / 2;
 			svg += `<line x1="${edge + U}" y1="${ly + U}" x2="${a.x + U}" y2="${a.y + U}" stroke="#000"/>`
-				+ `<line x1="${edge}" y1="${ly}" x2="${a.x}" y2="${a.y}" stroke="#e0e0e0"/>`;
-			out.push(`<i class="mark anchor" style="left:${a.x}px;top:${a.y}px"></i>`);
-			out.push(`<b class="room ${side ? "east" : "west"}" style="${side ? "left" : "right"}:${side ? edge + 2 * U : w - edge + 2 * U}px;top:${tops[i]}px">${esc(a.name)}</b>`);
+				+ `<line x1="${edge}" y1="${ly}" x2="${a.x}" y2="${a.y}" stroke="${a.here ? "#ffff55" : "#e0e0e0"}"/>`;
+			out.push(`<i class="mark anchor${a.here ? " here" : ""}" style="left:${a.x}px;top:${a.y}px"></i>`);
+			out.push(`<b class="room${a.here ? " here" : ""}" style="${side ? "left" : "right"}:${side ? edge + 2 * U : w - edge + 2 * U}px;top:${tops[i]}px">${esc(a.name)}</b>`);
 		});
 	});
 	out.unshift(`<svg class="lines" width="${w}" height="${size}" stroke-width="${U}">${svg}</svg>`);

@@ -35,9 +35,14 @@ body {
 .gutter { top: 0; bottom: 0; background: rgba(16, 0, 16, 0.94); }
 .room { line-height: calc(9 * var(--u)); text-shadow: var(--u) var(--u) 0 #3f3f3f; }
 .mark.anchor { background: #fff; width: calc(2 * var(--u)); height: calc(2 * var(--u)); margin: calc(-1 * var(--u)); }
+.room.here { color: #ffff55; }
+.mark.anchor.here { background: #ffff55; }
+.mark.mate { background: #55ff55; }
+.mate-name, .room { position: absolute; }
+.mate-name { transform: translate(-50%, calc(-100% - 2 * var(--u))); color: #55ff55; text-shadow: var(--u) var(--u) 0 #153f15; }
 .mark { width: calc(3 * var(--u)); height: calc(3 * var(--u)); margin: calc(-1.5 * var(--u)); outline: var(--u) solid #000; }
 .mark.spawn { background: #ff5555; width: calc(2 * var(--u)); height: calc(2 * var(--u)); margin: calc(-1 * var(--u)); }
-.you { width: calc(5 * var(--u)); height: calc(6 * var(--u)); margin: calc(-3 * var(--u)) calc(-2.5 * var(--u)); background: #fff; clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%); }
+.you { width: calc(8 * var(--u)); height: calc(10 * var(--u)); margin: calc(-5 * var(--u)) calc(-4 * var(--u)); overflow: visible; }
 
 /* Recap and clip notes appear the way tooltips and toasts do: at once, or sliding in from the edge. */
 .recap { opacity: 0; transition: opacity 120ms ease-out; }
