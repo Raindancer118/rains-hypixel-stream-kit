@@ -24,6 +24,17 @@ public final class StateHub {
 		broadcast(frame);
 	}
 
+	public void remove(String key) {
+		String frame;
+		synchronized (state) {
+			if (state.remove(key) == null) {
+				return;
+			}
+			frame = frame("state", state);
+		}
+		broadcast(frame);
+	}
+
 	public JsonObject state() {
 		synchronized (state) {
 			return state.deepCopy();
