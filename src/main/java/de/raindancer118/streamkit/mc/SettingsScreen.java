@@ -121,14 +121,15 @@ public final class SettingsScreen extends Screen {
 				.create(right(), row(0), 150, 20, Component.literal("Corner"), (b, v) -> draft.hudCorner = v));
 		toggle(left(), row(1), "Recap in chat", draft.recapChat, v -> draft.recapChat = v);
 		toggle(right(), row(1), "Teammates on map", draft.mapTeammates, v -> draft.mapTeammates = v);
-		toggle(right(), row(2), "3D guns", draft.weaponModels, v -> draft.weaponModels = v);
-		labels.add(new String[]{"§7Lines on the sidebar and the stats overlay (grey is hidden)", String.valueOf(left()), String.valueOf(row(2) + 8)});
+		toggle(left(), row(2), "3D guns", draft.weaponModels, v -> draft.weaponModels = v);
+		toggle(right(), row(2), "Gun sounds", draft.gunSounds, v -> draft.gunSounds = v);
+		labels.add(new String[]{"§7Lines on the sidebar and the stats overlay (grey is hidden)", String.valueOf(left()), String.valueOf(row(3) + 8)});
 		// Three columns of names: white is shown, dark grey is left out.
 		for (int n = 0; n < LINES.length; n++) {
 			String key = LINES[n][0];
 			Component name = Component.literal(LINES[n][1]);
 			int x = left() + (n % 3) * 105;
-			int y = row(3 + n / 3);
+			int y = row(4 + n / 3);
 			addRenderableWidget(CycleButton.booleanBuilder(name.copy().withStyle(net.minecraft.ChatFormatting.WHITE),
 							name.copy().withStyle(net.minecraft.ChatFormatting.DARK_GRAY), !draft.hiddenLines.contains(key))
 					.displayOnlyValue()

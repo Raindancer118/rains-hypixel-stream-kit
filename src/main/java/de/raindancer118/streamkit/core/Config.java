@@ -23,6 +23,7 @@ public final class Config {
 	public boolean mapTeammates = true;
 	/** 3D guns in place of the hoes and shovels Hypixel hands out in Zombies. */
 	public boolean weaponModels = true;
+	public boolean gunSounds = true;
 
 	public boolean obsEnabled = false;
 	public String obsHost = "127.0.0.1";

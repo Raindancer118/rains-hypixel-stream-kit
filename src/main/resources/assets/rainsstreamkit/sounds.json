@@ -1,0 +1,156 @@
+{
+  "gun.pistol": {
+    "subtitle": "subtitles.rainsstreamkit.gun",
+    "sounds": [
+      {
+        "name": "rainsstreamkit:zombies/pistol",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "gun.rifle": {
+    "subtitle": "subtitles.rainsstreamkit.gun",
+    "sounds": [
+      {
+        "name": "rainsstreamkit:zombies/rifle",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "gun.sniper": {
+    "subtitle": "subtitles.rainsstreamkit.gun",
+    "sounds": [
+      {
+        "name": "rainsstreamkit:zombies/sniper",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "gun.shotgun": {
+    "subtitle": "subtitles.rainsstreamkit.gun",
+    "sounds": [
+      {
+        "name": "rainsstreamkit:zombies/shotgun",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "gun.double_barrel": {
+    "subtitle": "subtitles.rainsstreamkit.gun",
+    "sounds": [
+      {
+        "name": "rainsstreamkit:zombies/double_barrel",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "gun.rocket_launcher": {
+    "subtitle": "subtitles.rainsstreamkit.gun",
+    "sounds": [
+      {
+        "name": "rainsstreamkit:zombies/rocket_launcher",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "gun.flamethrower": {
+    "subtitle": "subtitles.rainsstreamkit.gun",
+    "sounds": [
+      {
+        "name": "rainsstreamkit:zombies/flamethrower",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "gun.zombie_soaker": {
+    "subtitle": "subtitles.rainsstreamkit.gun",
+    "sounds": [
+      {
+        "name": "rainsstreamkit:zombies/zombie_soaker",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "gun.zombie_zapper": {
+    "subtitle": "subtitles.rainsstreamkit.gun",
+    "sounds": [
+      {
+        "name": "rainsstreamkit:zombies/zombie_zapper",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "gun.elder_gun": {
+    "subtitle": "subtitles.rainsstreamkit.gun",
+    "sounds": [
+      {
+        "name": "rainsstreamkit:zombies/elder_gun",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "gun.gold_digger": {
+    "subtitle": "subtitles.rainsstreamkit.gun",
+    "sounds": [
+      {
+        "name": "rainsstreamkit:zombies/gold_digger",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "gun.rainbow_rifle": {
+    "subtitle": "subtitles.rainsstreamkit.gun",
+    "sounds": [
+      {
+        "name": "rainsstreamkit:zombies/rainbow_rifle",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "gun.blow_dart": {
+    "subtitle": "subtitles.rainsstreamkit.gun",
+    "sounds": [
+      {
+        "name": "minecraft:entity.arrow.shoot",
+        "type": "event",
+        "pitch": 1.7
+      }
+    ]
+  },
+  "reload.mag": {
+    "subtitle": "subtitles.rainsstreamkit.reload",
+    "sounds": [
+      {
+        "name": "rainsstreamkit:zombies/reload_mag",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "reload.shells": {
+    "subtitle": "subtitles.rainsstreamkit.reload",
+    "sounds": [
+      {
+        "name": "rainsstreamkit:zombies/reload_shells",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "reload.rocket": {
+    "subtitle": "subtitles.rainsstreamkit.reload",
+    "sounds": [
+      {
+        "name": "rainsstreamkit:zombies/reload_rocket",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "reload.click": {
+    "subtitle": "subtitles.rainsstreamkit.reload",
+    "sounds": [
+      {
+        "name": "rainsstreamkit:zombies/reload_click",
+        "attenuation_distance": 12
+      }
+    ]
+  }
+}

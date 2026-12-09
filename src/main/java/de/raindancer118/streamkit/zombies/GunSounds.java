@@ -1,0 +1,56 @@
+package de.raindancer118.streamkit.zombies;
+
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Hypixel plays one sound for every gun ({@code fireworks.largeblast}) and starts each reload with a low horse
+ * gallop. Both are given to whoever stands where they play, and swapped for that gun's own sound.
+ */
+public final class GunSounds {
+	public static final Set<String> SHOT_EVENTS = Set.of("gun.pistol", "gun.rifle", "gun.sniper", "gun.shotgun",
+			"gun.double_barrel", "gun.rocket_launcher", "gun.flamethrower", "gun.zombie_soaker", "gun.zombie_zapper",
+			"gun.elder_gun", "gun.gold_digger", "gun.rainbow_rifle", "gun.blow_dart");
+	public static final Set<String> RELOAD_EVENTS = Set.of("reload.mag", "reload.shells", "reload.rocket", "reload.click");
+	/** Sounds play at the shooter's eyes; anyone further than this away did not fire it. */
+	private static final double REACH = 4;
+
+	public record Shooter(String gun, double x, double y, double z, boolean self) {}
+
+	public record Play(String event, String gun, boolean self, boolean shot) {}
+
+	private GunSounds() {
+	}
+
+	/** The sound to play instead, or null to keep the original. */
+	public static Play replace(String sound, float pitch, double x, double y, double z, List<Shooter> shooters) {
+		boolean shot = sound.endsWith(":fireworks.largeblast");
+		boolean reload = sound.endsWith(":entity.horse.gallop") && pitch < 0.75f;
+		if (!shot && !reload) {
+			return null;
+		}
+		Shooter nearest = null;
+		double best = REACH * REACH;
+		for (Shooter s : shooters) {
+			double d = (s.x - x) * (s.x - x) + (s.y - y) * (s.y - y) + (s.z - z) * (s.z - z);
+			if (d <= best) {
+				best = d;
+				nearest = s;
+			}
+		}
+		if (nearest == null) {
+			return null;
+		}
+		String event = shot ? "gun." + nearest.gun : "reload." + reloadKind(nearest.gun);
+		return new Play("rainsstreamkit:" + event, nearest.gun, nearest.self, shot);
+	}
+
+	private static String reloadKind(String gun) {
+		return switch (gun) {
+			case "shotgun", "double_barrel" -> "shells";
+			case "rocket_launcher" -> "rocket";
+			case "flamethrower", "zombie_soaker", "blow_dart" -> "click";
+			default -> "mag";
+		};
+	}
+}

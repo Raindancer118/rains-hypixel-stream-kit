@@ -9,18 +9,21 @@ import de.raindancer118.streamkit.core.OverlayServer;
 import de.raindancer118.streamkit.core.StateHub;
 import de.raindancer118.streamkit.core.Text;
 import de.raindancer118.streamkit.core.obs.ObsClient;
-import de.raindancer118.streamkit.mc.Commands;
 import de.raindancer118.streamkit.mc.BlockTextures;
+import de.raindancer118.streamkit.mc.Commands;
+import de.raindancer118.streamkit.mc.Guns;
 import de.raindancer118.streamkit.mc.MapScanner;
 import de.raindancer118.streamkit.mc.Sidebar;
-import de.raindancer118.streamkit.mc.StreamKitHud;
-import de.raindancer118.streamkit.mc.StatsScreen;
-import de.raindancer118.streamkit.mc.Teammates;
 import de.raindancer118.streamkit.mc.SignalRecorder;
-import de.raindancer118.streamkit.zombies.Reload;
-import de.raindancer118.streamkit.zombies.WeaponModels;
+import de.raindancer118.streamkit.mc.StatsScreen;
+import de.raindancer118.streamkit.mc.StreamKitHud;
+import de.raindancer118.streamkit.mc.Teammates;
 import de.raindancer118.streamkit.zombies.Boards;
+import de.raindancer118.streamkit.zombies.GunSounds;
+import de.raindancer118.streamkit.zombies.Recoil;
+import de.raindancer118.streamkit.zombies.Reload;
 import de.raindancer118.streamkit.zombies.ShotTracker;
+import de.raindancer118.streamkit.zombies.WeaponModels;
 import de.raindancer118.streamkit.zombies.ZombiesModule;
 import de.raindancer118.streamkit.zombies.map.MapLibrary;
 import de.raindancer118.streamkit.zombies.map.Terrain;
@@ -41,17 +44,24 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
@@ -78,6 +88,7 @@ public final class StreamKit implements ClientModInitializer {
 	private MapLibrary maps;
 	private final WeaponModels weaponModels = new WeaponModels();
 	private final Reload reload = new Reload();
+	private final Recoil recoil = new Recoil();
 	private volatile boolean inZombies;
 	private final MapScanner mapScanner = new MapScanner();
 	private final BlockTextures blockTextures = new BlockTextures();
@@ -150,7 +161,8 @@ public final class StreamKit implements ClientModInitializer {
 		LOG.info("Overlays at {}", server == null ? "(not running: " + serverError + ")" : server.url("stats"));
 	}
 
-	private void location(String serverType, String mode, String map, String server) {
+	/** Hypixel's location packet: where the player is now, all null once disconnected. */
+	public void location(String serverType, String mode, String map, String server) {
 		boolean wasIn = zombies.inGame();
 		zombies.location(serverType, mode, map, server);
 		inZombies = serverType != null && mode != null && mode.toUpperCase().startsWith("ZOMBIES");
@@ -193,6 +205,7 @@ public final class StreamKit implements ClientModInitializer {
 						player.experienceLevel));
 			}
 			SignalRecorder.tick(zombies, mc, player, tick);
+			recoil.tick();
 			if (weaponModels.active()) {
 				ItemStack held = player.getInventory().getSelectedItem();
 				reload.tick(player.getInventory().getSelectedSlot(), held.getDamageValue(), held.getMaxDamage());
@@ -373,6 +386,45 @@ public final class StreamKit implements ClientModInitializer {
 
 	public WeaponModels weaponModels() {
 		return weaponModels;
+	}
+
+	public Recoil recoil() {
+		return recoil;
+	}
+
+	/**
+	 * Swaps Hypixel's one-for-all gun and reload sounds for the sound of the gun held by whoever made them, and
+	 * kicks the own gun back on the own shots. True if the original sound is replaced.
+	 */
+	public boolean gunSound(ClientboundSoundPacket packet) {
+		Minecraft mc = Minecraft.getInstance();
+		if (!inZombies || mc.level == null || mc.player == null || (!config.gunSounds && !weaponModels.active())) {
+			return false;
+		}
+		String sound = packet.getSound().unwrapKey().map(k -> k.identifier().toString())
+				.orElseGet(() -> packet.getSound().value().location().toString());
+		List<GunSounds.Shooter> shooters = new ArrayList<>();
+		for (Player p : mc.level.players()) {
+			String gun = Guns.gun(p.getMainHandItem());
+			if (gun != null) {
+				Vec3 eye = p.getEyePosition();
+				shooters.add(new GunSounds.Shooter(gun, eye.x, eye.y, eye.z, p == mc.player));
+			}
+		}
+		GunSounds.Play play = GunSounds.replace(sound, packet.getPitch(), packet.getX(), packet.getY(), packet.getZ(), shooters);
+		if (play == null) {
+			return false;
+		}
+		if (play.self() && play.shot() && weaponModels.active()) {
+			recoil.fire(play.gun());
+		}
+		if (!config.gunSounds) {
+			return false;
+		}
+		float pitch = 0.95f + mc.level.getRandom().nextFloat() * 0.1f;
+		mc.getSoundManager().play(new SimpleSoundInstance(SoundEvent.createVariableRangeEvent(Identifier.parse(play.event())),
+				SoundSource.PLAYERS, play.self() ? 0.8f : 1f, pitch, mc.level.getRandom(), packet.getX(), packet.getY(), packet.getZ()));
+		return true;
 	}
 
 	public Reload reload() {

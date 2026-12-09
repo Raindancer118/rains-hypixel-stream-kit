@@ -38,11 +38,13 @@ public final class WeaponModels {
 
 	/** The item model id to draw instead, or null to leave the item as it is. */
 	public String modelFor(String itemId) {
-		if (!active) {
-			return null;
-		}
-		String gun = BY_ITEM.get(itemId);
+		String gun = active ? BY_ITEM.get(itemId) : null;
 		return gun == null ? null : id(gun);
+	}
+
+	/** The gun this item stands for in a Zombies game, like {@code pistol}, or null; whether the models are on or not. */
+	public static String gun(String itemId) {
+		return BY_ITEM.get(itemId);
 	}
 
 	private static String id(String gun) {

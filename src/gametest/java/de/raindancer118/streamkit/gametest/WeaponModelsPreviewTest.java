@@ -1,6 +1,7 @@
 package de.raindancer118.streamkit.gametest;
 
 import de.raindancer118.streamkit.StreamKit;
+import de.raindancer118.streamkit.zombies.GunSounds;
 import de.raindancer118.streamkit.zombies.WeaponModels;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -9,9 +10,15 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.item.MissingItemModel;
+import net.minecraft.core.Holder;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 /** Holds every Zombies gun once: checks each 3D model loads and screenshots hand, third person and inventory. */
 public class WeaponModelsPreviewTest implements FabricClientGameTest {
@@ -82,11 +89,44 @@ public class WeaponModelsPreviewTest implements FabricClientGameTest {
 			context.takeScreenshot("rsk_gun_reload");
 			world.getServer().runCommand("item replace entity @a hotbar.1 with minecraft:stone_hoe");
 			context.waitTicks(10);
+			shotSoundKicksTheGun(context, mod);
 			context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
 			context.waitTicks(5);
 			context.takeScreenshot("rsk_gun_inventory");
 			context.setScreen(() -> null);
 			context.runOnClient(client -> mod.weaponModels().active(false));
 		}
+	}
+
+	/** Hypixel's shared shot sound at the own eyes: replaced by the sniper's own sound, and the sniper kicks back. */
+	private static void shotSoundKicksTheGun(ClientGameTestContext context, StreamKit mod) {
+		context.runOnClient(client -> {
+			for (String event : Stream.concat(GunSounds.SHOT_EVENTS.stream(), GunSounds.RELOAD_EVENTS.stream()).toList()) {
+				if (client.getSoundManager().getSoundEvent(Identifier.fromNamespaceAndPath("rainsstreamkit", event)) == null) {
+					throw new AssertionError("Sound not registered: " + event);
+				}
+			}
+			mod.location("ARCADE", "ZOMBIES_DEAD_END", "Dead End", "gametest");
+			client.player.getInventory().setSelectedSlot(5);
+			client.player.setXRot(0);
+		});
+		context.waitTicks(40);
+		context.runOnClient(client -> {
+			Vec3 eye = client.player.getEyePosition();
+			ClientboundSoundPacket blast = new ClientboundSoundPacket(
+					Holder.direct(SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("fireworks.largeblast"))),
+					SoundSource.MASTER, eye.x, eye.y, eye.z, 1f, 2.4920635f, 0L);
+			if (!mod.gunSound(blast)) {
+				throw new AssertionError("The shot sound was not replaced");
+			}
+			if (mod.recoil().kick(1f) <= 0) {
+				throw new AssertionError("The own shot did not kick the gun back");
+			}
+		});
+		// a frozen test frame has no partial tick: one tick in, the kick is at its peak
+		context.waitTick();
+		context.takeScreenshot("rsk_gun_recoil");
+		context.runOnClient(client -> mod.location(null, null, null, null));
+		context.waitTicks(10);
 	}
 }

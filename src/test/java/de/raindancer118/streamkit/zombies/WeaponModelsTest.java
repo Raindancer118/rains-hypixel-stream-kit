@@ -14,6 +14,7 @@ class WeaponModelsTest {
 		assertThat(models.modelFor("minecraft:flint_and_steel")).isEqualTo("rainsstreamkit:zombies/double_barrel");
 		assertThat(models.modelFor("minecraft:shears")).isEqualTo("rainsstreamkit:zombies/elder_gun");
 		assertThat(models.modelFor("minecraft:diamond_sword")).isNull();
+		assertThat(WeaponModels.gun("minecraft:stone_shovel")).isEqualTo("rocket_launcher");
 	}
 
 	@Test

@@ -1,6 +1,7 @@
 package de.raindancer118.streamkit.mc;
 
 import de.raindancer118.streamkit.StreamKit;
+import de.raindancer118.streamkit.zombies.WeaponModels;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
@@ -23,8 +24,16 @@ public final class Guns {
 		if (kit == null || !kit.weaponModels().active() || stack.isEmpty()) {
 			return null;
 		}
-		String id = IDS.computeIfAbsent(stack.getItem(), item -> BuiltInRegistries.ITEM.getKey(item).toString());
-		String gun = kit.weaponModels().modelFor(id);
+		String gun = kit.weaponModels().modelFor(itemId(stack));
 		return gun == null ? null : MODELS.computeIfAbsent(gun, Identifier::parse);
+	}
+
+	/** The Zombies gun this stack would be, like {@code pistol}, or null; callers check that a game is on. */
+	public static String gun(ItemStack stack) {
+		return stack.isEmpty() ? null : WeaponModels.gun(itemId(stack));
+	}
+
+	private static String itemId(ItemStack stack) {
+		return IDS.computeIfAbsent(stack.getItem(), item -> BuiltInRegistries.ITEM.getKey(item).toString());
 	}
 }
