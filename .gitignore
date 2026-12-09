@@ -1,0 +1,12 @@
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+run/
+remappedSrc/
+.idea/
+*.iml
+.vscode/
+bin/
+logs/
+Project.md
+.serena/

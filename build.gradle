@@ -1,0 +1,95 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = "rainsstreamkit-mc${project.minecraft_version}"
+}
+
+repositories {
+	mavenCentral()
+	maven {
+		name = 'Hypixel'
+		url = 'https://repo.hypixel.net/repository/Hypixel/'
+		content { includeGroup 'net.hypixel' }
+	}
+	maven {
+		name = 'Terraformers'
+		url = 'https://maven.terraformersmc.com/releases'
+		content { includeGroup 'com.terraformersmc' }
+	}
+	maven {
+		name = 'Modrinth'
+		url = 'https://api.modrinth.com/maven'
+		content { includeGroup 'maven.modrinth' }
+	}
+}
+
+// Boots a real client and fails the build if the mod does not come up.
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = 'rainsstreamkit-test'
+		eula = true
+		enableGameTests = false
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Minecraft 26.x ships unobfuscated, so plain configurations instead of Loom's mod* ones.
+	compileOnly "net.hypixel:mod-api:${project.hypixel_mod_api_version}"
+	localRuntime "maven.modrinth:hypixel-mod-api:${project.hypixel_mod_api_fabric_version}"
+	gametestCompileOnly "net.hypixel:mod-api:${project.hypixel_mod_api_version}"
+
+	// Mod Menu is optional: compiled against and in the dev client, never shipped or required.
+	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+	localRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
+	gametestCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+
+	testImplementation "org.junit.jupiter:junit-jupiter:${project.junit_version}"
+	testImplementation "org.assertj:assertj-core:${project.assertj_version}"
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+	useJUnitPlatform()
+	testLogging {
+		events 'failed'
+		exceptionFormat 'full'
+	}
+	// Java2D for the recap card, without a display.
+	systemProperty 'java.awt.headless', 'true'
+}
+
+processResources {
+	def props = [
+		version          : project.version,
+		minecraft_version: project.minecraft_version,
+		loader_version   : project.loader_version,
+		hypixel_mod_api  : project.hypixel_mod_api_version
+	]
+	inputs.properties props
+	filesMatching('fabric.mod.json') { expand props }
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = 'UTF-8'
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+	environment 'ALSOFT_DRIVERS', 'null'
+	timeout = java.time.Duration.ofMinutes(8)
+}
