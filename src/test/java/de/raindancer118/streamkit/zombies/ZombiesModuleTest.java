@@ -101,15 +101,71 @@ class ZombiesModuleTest {
 	}
 
 	@Test
-	void leavingMidGameEndsItWithoutABestFromNothing() {
-		module.location("ARCADE", "ZOMBIES_BAD_BLOOD", "Bad Blood");
+	void leavingMidGameEndsItOnceTheRejoinWindowHasPassed() {
+		module.location("ARCADE", "ZOMBIES_BAD_BLOOD", "Bad Blood", "mini12A");
 		module.title("Round 1");
 		now += 10_000;
-		module.location("LOBBY", "LOBBY", null);
+		module.location("LOBBY", "LOBBY", null, "lobby3");
+		module.tick();
+		assertThat(module.inGame()).isFalse();
+		assertThat(hub.state().getAsJsonObject("zombies").get("ended").getAsBoolean()).isFalse();
+
+		now += ZombiesModule.REJOIN_WINDOW_MS + 1;
+		module.tick();
+		JsonObject z = hub.state().getAsJsonObject("zombies");
+		assertThat(z.get("ended").getAsBoolean()).isTrue();
+		assertThat(hub.state().getAsJsonObject("session").get("games").getAsInt()).isEqualTo(1);
+	}
+
+	@Test
+	void aDisconnectAndRejoinIntoTheSameServerIsStillOneGame() {
+		module.location("ARCADE", "ZOMBIES_DEAD_END", "Dead End", "mini7B");
+		for (int r = 1; r <= 9; r++) {
+			module.title("§cRound " + r);
+		}
+		now += 60_000;
+		module.location(null, null, null, null);
+		now += 30_000;
+		module.location("ARCADE", "ZOMBIES_DEAD_END", "Dead End", "mini7B");
+		assertThat(module.inGame()).isTrue();
+		module.title("§cRound 10");
+		module.title("§cRound 11");
+		module.title("§cGame Over!");
+		module.chat("You made it to Round 11!");
 		module.tick();
 
-		assertThat(hub.state().getAsJsonObject("zombies").get("ended").getAsBoolean()).isTrue();
-		assertThat(hub.state().getAsJsonObject("session").get("games").getAsInt()).isEqualTo(1);
+		assertThat(Files.exists(dir.resolve("games.jsonl"))).isTrue();
+		assertThat(readLines(dir.resolve("games.jsonl"))).singleElement().asString().contains("\"round\":11");
+	}
+
+	@Test
+	void aDifferentZombiesServerEndsTheOldGameAndStartsANewOne() {
+		module.location("ARCADE", "ZOMBIES_DEAD_END", "Dead End", "mini7B");
+		module.title("§cRound 4");
+		module.location(null, null, null, null);
+		module.location("ARCADE", "ZOMBIES_DEAD_END", "Dead End", "mini9C");
+		module.tick();
+
+		assertThat(readLines(dir.resolve("games.jsonl"))).singleElement().asString().contains("\"round\":4");
+		assertThat(module.inGame()).isFalse();
+	}
+
+	@Test
+	void closingTheClientWhileAwaySavesTheGame() {
+		module.location("ARCADE", "ZOMBIES_DEAD_END", "Dead End", "mini7B");
+		module.title("§cRound 6");
+		module.location(null, null, null, null);
+		module.close();
+
+		assertThat(readLines(dir.resolve("games.jsonl"))).singleElement().asString().contains("\"round\":6");
+	}
+
+	private static List<String> readLines(Path file) {
+		try {
+			return Files.readAllLines(file);
+		} catch (java.io.IOException e) {
+			throw new java.io.UncheckedIOException(e);
+		}
 	}
 
 	@Test

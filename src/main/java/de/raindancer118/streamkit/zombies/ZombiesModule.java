@@ -36,6 +36,8 @@ import java.util.function.Supplier;
  */
 public final class ZombiesModule {
 	private static final long PUBLISH_EVERY_MS = 250;
+	/** How long a left game waits for a /rejoin or reconnect before it counts as over. */
+	static final long REJOIN_WINDOW_MS = 5 * 60_000;
 	private static final DateTimeFormatter FILE_DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm");
 
 	private final Path dir;
@@ -52,6 +54,9 @@ public final class ZombiesModule {
 	private String me = "";
 	private boolean inZombies;
 	private ZombiesGame game;
+	private String gameMode;
+	private String gameServer;
+	private Long awaySince;
 	private PersonalBests.Run bestAtStart;
 	private boolean newBestClipped;
 	private boolean finished;
@@ -104,29 +109,77 @@ public final class ZombiesModule {
 
 	/** From Hypixel's location packet. Zombies modes are ZOMBIES_DEAD_END and friends. */
 	public void location(String serverType, String mode, String map) {
+		location(serverType, mode, map, null);
+	}
+
+	/**
+	 * A running game survives leaving it: a disconnect or /lobby only pauses it, and coming back to
+	 * the same server (a reconnect or /rejoin) continues it. It ends when another game starts or
+	 * the rejoin window passes.
+	 */
+	public void location(String serverType, String mode, String map, String server) {
 		boolean zombies = "ARCADE".equalsIgnoreCase(serverType) && mode != null && mode.toUpperCase(Locale.ROOT).startsWith("ZOMBIES");
 		long now = clock.getAsLong();
 		if (game != null && !finished) {
 			if (game.started()) {
-				game.end(now, false);
-				finish();
+				if (zombies && sameGame(mode, map, server)) {
+					inZombies = true;
+					awaySince = null;
+					recorder.write("rejoin", mode + " | " + map + " | " + server, now);
+					dirty = true;
+					return;
+				}
+				if (!zombies) {
+					if (awaySince == null) {
+						awaySince = now;
+						recorder.write("left", serverType + " | " + mode + " | " + server, now);
+					}
+					inZombies = false;
+					return;
+				}
+				endAway(now);
 			} else {
 				game = null;
 				recorder.stop();
 			}
 		}
+		awaySince = null;
 		inZombies = zombies;
 		if (zombies) {
 			game = new ZombiesGame(me, map, now, this::requestClip);
+			gameMode = mode;
+			gameServer = server;
 			finished = false;
 			newBestClipped = false;
 			bestAtStart = null;
 			if (config.get().recordSignals) {
 				lastRecorded.clear();
 				recorder.start(map == null ? "zombies" : map, now);
-				recorder.write("location", mode + " | " + map, now);
+				recorder.write("location", mode + " | " + map + " | " + server, now);
 			}
 		}
+	}
+
+	/** The client is closing: a game left for a rejoin is over now. */
+	public void close() {
+		if (game != null && !finished && game.started() && awaySince != null) {
+			endAway(clock.getAsLong());
+		}
+		recorder.stop();
+	}
+
+	private boolean sameGame(String mode, String map, String server) {
+		if (server != null && gameServer != null) {
+			return server.equals(gameServer);
+		}
+		return mode.equalsIgnoreCase(gameMode) && java.util.Objects.equals(map, game.map());
+	}
+
+	/** Ends the running game, dated to when it was left if it was. */
+	private void endAway(long now) {
+		game.end(awaySince != null ? awaySince : now, false);
+		awaySince = null;
+		finish();
 	}
 
 	public void chat(String text) {
@@ -156,7 +209,7 @@ public final class ZombiesModule {
 	}
 
 	public void sidebar(List<String> lines) {
-		if (game == null || finished) {
+		if (!present()) {
 			return;
 		}
 		game.sidebar(lines, clock.getAsLong());
@@ -165,13 +218,13 @@ public final class ZombiesModule {
 
 	/** Recorded only when it changes; the sidebar is read every few ticks. */
 	public void sidebarChanged(List<String> lines) {
-		if (game != null && !finished) {
+		if (present()) {
 			recorder.write("sidebar", String.join(" | ", lines), clock.getAsLong());
 		}
 	}
 
 	public void health(float hp, float max) {
-		if (game == null || finished) {
+		if (!present()) {
 			return;
 		}
 		game.health(hp, max, clock.getAsLong());
@@ -179,7 +232,7 @@ public final class ZombiesModule {
 	}
 
 	public void shot(ShotTracker.Outcome outcome) {
-		if (game == null || finished || !game.started()) {
+		if (!present() || !game.started()) {
 			return;
 		}
 		game.shot(outcome);
@@ -209,6 +262,11 @@ public final class ZombiesModule {
 		}
 	}
 
+	/** A game is running and the player is in it, not away waiting for a rejoin. */
+	private boolean present() {
+		return game != null && !finished && awaySince == null;
+	}
+
 	public boolean inGame() {
 		return inZombies && game != null && game.started() && !finished;
 	}
@@ -217,9 +275,13 @@ public final class ZombiesModule {
 		recorder.flushIfDue(clock.getAsLong());
 		long now = clock.getAsLong();
 		if (game != null && !finished) {
-			game.tick(now);
-			if (game.ended()) {
-				finish();
+			if (awaySince != null && now - awaySince > REJOIN_WINDOW_MS) {
+				endAway(now);
+			} else {
+				game.tick(now);
+				if (game.ended()) {
+					finish();
+				}
 			}
 		}
 		if (dirty && now - lastPublish >= PUBLISH_EVERY_MS) {
@@ -282,7 +344,7 @@ public final class ZombiesModule {
 	}
 
 	private void feed(String kind, String text, java.util.function.Consumer<ZombiesGame> action) {
-		if (game == null || finished) {
+		if (!present()) {
 			return;
 		}
 		recorder.write(kind, text, clock.getAsLong());

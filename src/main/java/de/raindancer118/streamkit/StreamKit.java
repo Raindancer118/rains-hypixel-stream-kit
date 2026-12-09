@@ -133,7 +133,7 @@ public final class StreamKit implements ClientModInitializer {
 			}
 		});
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> mc.execute(this::announceServerProblem));
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> mc.execute(() -> location(null, null, null)));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> mc.execute(() -> location(null, null, null, null)));
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> shutdown());
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> Commands.register(dispatcher, this));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "hud"), new StreamKitHud(this));
@@ -143,13 +143,14 @@ public final class StreamKit implements ClientModInitializer {
 		api.createHandler(ClientboundLocationPacket.class, packet -> Minecraft.getInstance().execute(() -> location(
 				packet.getServerType().map(ServerType::name).orElse(null),
 				packet.getMode().orElse(null),
-				packet.getMap().orElse(null))));
+				packet.getMap().orElse(null),
+				packet.getServerName())));
 		LOG.info("Overlays at {}", server == null ? "(not running: " + serverError + ")" : server.url("stats"));
 	}
 
-	private void location(String serverType, String mode, String map) {
+	private void location(String serverType, String mode, String map, String server) {
 		boolean wasIn = zombies.inGame();
-		zombies.location(serverType, mode, map);
+		zombies.location(serverType, mode, map, server);
 		inZombies = serverType != null && mode != null && mode.toUpperCase().startsWith("ZOMBIES");
 		weaponModels.active(inZombies && config.weaponModels);
 		if (inZombies && map != null) {
@@ -394,6 +395,7 @@ public final class StreamKit implements ClientModInitializer {
 
 	private void shutdown() {
 		maps.leave();
+		zombies.close();
 		if (server != null) {
 			server.close();
 		}
