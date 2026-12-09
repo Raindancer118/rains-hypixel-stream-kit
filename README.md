@@ -27,6 +27,16 @@ Every window of Dead End, Bad Blood and Alien Arcadium is known from the start, 
 Prison, spawns are learned from where zombies first appear and get sharper over a few games. The view
 fits the area you have walked. Maps are kept in `rainsstreamkit/maps/`. Scroll to zoom in where the mouse is, drag to move.
 
+## 3D guns
+
+In a Zombies game every gun is drawn as its own 3D model instead of the hoe, shovel or shears Hypixel
+hands out: Pistol, Rifle, Shotgun, Double Barrel, Sniper, Rocket Launcher, Flamethrower, Blow Dart,
+Zombie Soaker, Zombie Zapper, Elder Gun, Gold Digger and Rainbow Rifle. Players aim them where they look,
+and yours tilts over while it reloads. Turn it off under Settings, HUD, "3D guns".
+
+The models are Java block models (open them in Blockbench); `tools/weapons/generate.py` builds them with
+their textures, so change a gun there and run it from the repo root.
+
 ## On stream
 
 The mod runs a small web server on your own machine (`127.0.0.1`, nothing leaves your PC). Add the

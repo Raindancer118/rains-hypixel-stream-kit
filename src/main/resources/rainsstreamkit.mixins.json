@@ -5,7 +5,10 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"ClientPacketListenerMixin",
-		"HudMixin"
+		"AvatarRendererMixin",
+		"FirstPersonHandsAndItemsRendererMixin",
+		"HudMixin",
+		"ItemModelResolverMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

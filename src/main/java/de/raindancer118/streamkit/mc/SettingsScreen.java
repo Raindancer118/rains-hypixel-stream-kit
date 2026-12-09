@@ -121,6 +121,7 @@ public final class SettingsScreen extends Screen {
 				.create(right(), row(0), 150, 20, Component.literal("Corner"), (b, v) -> draft.hudCorner = v));
 		toggle(left(), row(1), "Recap in chat", draft.recapChat, v -> draft.recapChat = v);
 		toggle(right(), row(1), "Teammates on map", draft.mapTeammates, v -> draft.mapTeammates = v);
+		toggle(right(), row(2), "3D guns", draft.weaponModels, v -> draft.weaponModels = v);
 		labels.add(new String[]{"§7Lines on the sidebar and the stats overlay (grey is hidden)", String.valueOf(left()), String.valueOf(row(2) + 8)});
 		// Three columns of names: white is shown, dark grey is left out.
 		for (int n = 0; n < LINES.length; n++) {

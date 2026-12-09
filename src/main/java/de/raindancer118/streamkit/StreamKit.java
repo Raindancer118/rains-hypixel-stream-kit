@@ -16,6 +16,8 @@ import de.raindancer118.streamkit.mc.Sidebar;
 import de.raindancer118.streamkit.mc.StreamKitHud;
 import de.raindancer118.streamkit.mc.StatsScreen;
 import de.raindancer118.streamkit.mc.Teammates;
+import de.raindancer118.streamkit.zombies.Reload;
+import de.raindancer118.streamkit.zombies.WeaponModels;
 import de.raindancer118.streamkit.zombies.Boards;
 import de.raindancer118.streamkit.zombies.ShotTracker;
 import de.raindancer118.streamkit.zombies.ZombiesModule;
@@ -78,6 +80,9 @@ public final class StreamKit implements ClientModInitializer {
 	private ZombiesModule zombies;
 	private ShotTracker shots;
 	private MapLibrary maps;
+	private final WeaponModels weaponModels = new WeaponModels();
+	private final Reload reload = new Reload();
+	private volatile boolean inZombies;
 	private final MapScanner mapScanner = new MapScanner();
 	private final BlockTextures blockTextures = new BlockTextures();
 	private ExecutorService io;
@@ -145,7 +150,9 @@ public final class StreamKit implements ClientModInitializer {
 	private void location(String serverType, String mode, String map) {
 		boolean wasIn = zombies.inGame();
 		zombies.location(serverType, mode, map);
-		if (serverType != null && mode != null && map != null && mode.toUpperCase().startsWith("ZOMBIES")) {
+		inZombies = serverType != null && mode != null && mode.toUpperCase().startsWith("ZOMBIES");
+		weaponModels.active(inZombies && config.weaponModels);
+		if (inZombies && map != null) {
 			maps.enter(map);
 		} else {
 			maps.leave();
@@ -185,6 +192,10 @@ public final class StreamKit implements ClientModInitializer {
 						mc.options.keyUse.isDown(),
 						vec(player.getEyePosition()),
 						vec(player.getViewVector(1f))));
+			}
+			if (weaponModels.active()) {
+				ItemStack held = player.getInventory().getSelectedItem();
+				reload.tick(player.getInventory().getSelectedSlot(), held.getDamageValue(), held.getMaxDamage());
 			}
 			if (player.getHealth() != lastHealth) {
 				lastHealth = player.getHealth();
@@ -338,6 +349,7 @@ public final class StreamKit implements ClientModInitializer {
 		config = updated;
 		clips.setCooldownMs(updated.clipCooldownSeconds * 1000L);
 		clips.setEnabled(updated.clipsEnabled);
+		weaponModels.active(inZombies && updated.weaponModels);
 		if (server == null || oldPort != updated.overlayPort) {
 			if (server != null) {
 				server.close();
@@ -370,6 +382,14 @@ public final class StreamKit implements ClientModInitializer {
 
 	public MapLibrary maps() {
 		return maps;
+	}
+
+	public WeaponModels weaponModels() {
+		return weaponModels;
+	}
+
+	public Reload reload() {
+		return reload;
 	}
 
 	public ZombiesModule zombies() {

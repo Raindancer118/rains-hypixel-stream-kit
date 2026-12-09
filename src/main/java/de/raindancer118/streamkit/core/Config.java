@@ -21,6 +21,8 @@ public final class Config {
 	public boolean recapChat = true;
 	/** Teammates on the strat map, only while they are on your screen and not behind a wall. */
 	public boolean mapTeammates = true;
+	/** 3D guns in place of the hoes and shovels Hypixel hands out in Zombies. */
+	public boolean weaponModels = true;
 
 	public boolean obsEnabled = false;
 	public String obsHost = "127.0.0.1";
