@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Rain's Hypixel Stream Kit · Overlays</title>
+	<link rel="stylesheet" href="/assets/overlay.css">
+	<style>
+		html, body { background: #0b0d10; overflow: auto; }
+		body { padding: 40px; max-width: 900px; }
+		h1 { font: 600 34px "Barlow Condensed", sans-serif; margin-bottom: 6px; }
+		p { color: var(--muted); margin-bottom: 26px; max-width: 60ch; }
+		table { border-collapse: collapse; width: 100%; }
+		td { padding: 12px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+		td:first-child { width: 110px; font-family: "Barlow Condensed", sans-serif; font-size: 20px; font-weight: 600; }
+		code { color: var(--text); font-size: 14px; user-select: all; }
+		.size { color: var(--muted); font-size: 13px; }
+	</style>
+</head>
+<body>
+	<h1>Overlays</h1>
+	<p>Add each one in OBS as a Browser Source with the URL below. Background is transparent. Append
+		<code>?scale=1.5</code> to make any of them bigger, or <code>?demo</code> to see sample values while you place them.</p>
+	<table id="views"></table>
+	<script>
+		const views = [
+			["stats", "Round, timer, accuracy, headshots, gold, downs. One strip.", "700 × 70"],
+			["splits", "Round times with the gap to your best run on this map.", "320 × 360"],
+			["weapons", "Accuracy and headshots per gun.", "320 × 300"],
+			["recap", "The game summary, shown at game over for 30 s. ?hold=60 to keep it longer, ?hold=0 forever.", "780 × 420"],
+			["session", "Tonight so far: games, best round, accuracy, clips.", "420 × 140"],
+			["clips", "A short note on stream whenever a clip is saved.", "420 × 60"],
+		];
+		document.getElementById("views").innerHTML = views.map(([v, what, size]) =>
+			`<tr><td>${v}</td><td><code>${location.origin}/overlay/${v}</code><br>${what} <span class="size">${size}</span></td></tr>`).join("");
+	</script>
+</body>
+</html>

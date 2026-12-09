@@ -1,0 +1,107 @@
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url("/assets/BarlowCondensed-SemiBold.ttf"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 500; src: url("/assets/BarlowCondensed-Medium.ttf"); }
+@font-face { font-family: "Barlow"; font-weight: 400; src: url("/assets/Barlow-Regular.ttf"); }
+@font-face { font-family: "Barlow"; font-weight: 500; src: url("/assets/Barlow-Medium.ttf"); }
+
+:root {
+	--base: rgba(12, 14, 17, 0.88);
+	--surface: rgba(255, 255, 255, 0.045);
+	--line: rgba(255, 255, 255, 0.10);
+	--text: #eef1f4;
+	--muted: #8a949f;
+	--round: #e5484d;
+	--gold: #f0b429;
+	--ahead: #4cc38a;
+	--scale: 1;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: transparent; overflow: hidden; }
+body {
+	font: 500 15px/1.3 "Barlow", system-ui, sans-serif;
+	color: var(--text);
+	font-variant-numeric: tabular-nums;
+	-webkit-font-smoothing: antialiased;
+	transform: scale(var(--scale));
+	transform-origin: top left;
+}
+
+.num { font-family: "Barlow Condensed", sans-serif; font-weight: 600; letter-spacing: 0.01em; }
+.label { color: var(--muted); font-size: 12px; letter-spacing: 0.02em; }
+.gold { color: var(--gold); }
+.round { color: var(--round); }
+.ahead { color: var(--ahead); }
+.behind { color: var(--round); }
+.hidden { display: none !important; }
+
+.panel {
+	display: inline-block;
+	background: var(--base);
+	border: 1px solid var(--line);
+	border-radius: 6px;
+}
+
+/* stats: one strip, each figure in its own cell */
+.strip { display: inline-flex; }
+.strip .cell { padding: 8px 14px 9px; border-left: 1px solid var(--line); min-width: 74px; }
+.strip .cell:first-child { border-left: 0; }
+.strip .num { font-size: 26px; line-height: 1; display: block; margin-top: 3px; }
+.strip .cell.lead { min-width: 104px; }
+.strip .sub { font-size: 12px; color: var(--muted); margin-left: 4px; font-family: "Barlow", sans-serif; font-weight: 500; }
+
+/* splits */
+.splits { width: 300px; }
+.splits header { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 14px 8px; border-bottom: 1px solid var(--line); }
+.splits header .num { font-size: 22px; }
+.splits ol { list-style: none; }
+.splits li { display: grid; grid-template-columns: 56px 1fr 64px; padding: 5px 14px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.splits li:last-child { border-bottom: 0; }
+.splits li .num { font-size: 18px; text-align: right; }
+.splits li.live { background: var(--surface); }
+.splits li .delta { text-align: right; font-family: "Barlow Condensed", sans-serif; font-weight: 600; font-size: 16px; }
+.splits footer { display: flex; justify-content: space-between; padding: 8px 14px 10px; border-top: 1px solid var(--line); }
+.splits footer .num { font-size: 32px; line-height: 1; }
+
+/* weapons */
+.weapons { width: 300px; padding: 10px 14px 12px; }
+.weapons h2, .session h2, .recap h2 { font: 500 12px "Barlow", sans-serif; color: var(--muted); letter-spacing: 0.02em; margin-bottom: 8px; }
+.bar-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin-bottom: 8px; }
+.bar-row .num { font-size: 18px; }
+.bar { grid-column: 1 / 3; height: 4px; background: var(--surface); border-radius: 2px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--text); }
+.bar i.head { background: var(--round); }
+
+/* session */
+.session { padding: 10px 14px 12px; }
+.session .grid { display: grid; grid-template-columns: repeat(3, auto); gap: 6px 22px; }
+.session .num { font-size: 24px; line-height: 1; display: block; }
+
+/* clip toast */
+.toast { display: inline-flex; align-items: center; gap: 12px; padding: 10px 16px 10px 12px; transform: translateY(-8px); opacity: 0;
+	transition: opacity 220ms ease-out, transform 220ms ease-out; }
+.toast.show { opacity: 1; transform: none; }
+.toast .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--round); }
+.toast .what { font-size: 15px; }
+.toast .why { font-size: 13px; color: var(--muted); }
+
+/* recap */
+.recap { width: 760px; padding: 0; opacity: 0; transition: opacity 400ms ease-out; }
+.recap.show { opacity: 1; }
+.recap .head { display: flex; justify-content: space-between; align-items: flex-end; padding: 18px 22px 14px; border-bottom: 1px solid var(--line); }
+.recap .head .map { font-size: 13px; color: var(--muted); }
+.recap .head .result { font-family: "Barlow Condensed", sans-serif; font-weight: 600; font-size: 44px; line-height: 1; margin-top: 4px; }
+.recap .head .time { text-align: right; }
+.recap .head .time .num { font-size: 30px; line-height: 1; }
+.recap .kpis { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 1px solid var(--line); }
+.recap .kpis div { padding: 12px 16px 14px; border-left: 1px solid var(--line); }
+.recap .kpis div:first-child { border-left: 0; }
+.recap .kpis .num { font-size: 32px; line-height: 1; display: block; margin-top: 4px; }
+.recap .body { display: grid; grid-template-columns: 1fr 1fr; }
+.recap .body > section { padding: 14px 22px 18px; }
+.recap .body > section + section { border-left: 1px solid var(--line); }
+.recap .rounds { display: flex; align-items: flex-end; gap: 2px; height: 70px; }
+.recap .rounds i { flex: 1; background: var(--text); opacity: 0.85; min-height: 2px; border-radius: 1px 1px 0 0; }
+.recap .rounds i.best { background: var(--round); opacity: 1; }
+.recap .foot { display: flex; justify-content: space-between; padding: 10px 22px 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+
+.waiting { padding: 8px 14px; color: var(--muted); font-size: 13px; }
