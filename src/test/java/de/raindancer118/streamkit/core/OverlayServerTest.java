@@ -49,6 +49,17 @@ class OverlayServerTest {
 	}
 
 	@Test
+	void servesGeneratedImagesFromTheirQuery() throws Exception {
+		try (OverlayServer server = new OverlayServer(new StateHub(), dir, 0)) {
+			server.image("/api/map.png", q -> "Bad Blood".equals(q.get("map")) && "64".equals(q.get("floor")) ? new byte[]{1, 2, 3} : null);
+			HttpResponse<String> hit = get(server, "/api/map.png?map=Bad%20Blood&floor=64");
+			assertThat(hit.statusCode()).isEqualTo(200);
+			assertThat(hit.headers().firstValue("Content-Type")).contains("image/png");
+			assertThat(get(server, "/api/map.png?map=Prison&floor=64").statusCode()).isEqualTo(404);
+		}
+	}
+
+	@Test
 	void pushesChangesOverServerSentEvents() throws Exception {
 		StateHub hub = new StateHub();
 		try (OverlayServer server = new OverlayServer(hub, dir, 0)) {

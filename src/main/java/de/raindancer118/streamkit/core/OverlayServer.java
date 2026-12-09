@@ -9,14 +9,17 @@ import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 
 /**
  * The overlays OBS loads as Browser Sources, served from inside the game.
@@ -62,6 +65,32 @@ public final class OverlayServer implements AutoCloseable {
 		server.start();
 		// Keeps OBS's browser from timing out an idle stream between games.
 		heartbeat.scheduleAtFixedRate(() -> hub.event("ping", new com.google.gson.JsonObject()), 15, 15, TimeUnit.SECONDS);
+	}
+
+	/** A generated PNG at {@code path}, from the query parameters; null answers 404. */
+	public void image(String path, Function<Map<String, String>, byte[]> render) {
+		server.createContext(path, ex -> {
+			byte[] png = render.apply(query(ex.getRequestURI().getRawQuery()));
+			if (png == null) {
+				send(ex, 404, "text/plain", "not found".getBytes(StandardCharsets.UTF_8));
+			} else {
+				send(ex, 200, "image/png", png);
+			}
+		});
+	}
+
+	static Map<String, String> query(String raw) {
+		Map<String, String> out = new HashMap<>();
+		if (raw == null) {
+			return out;
+		}
+		for (String pair : raw.split("&")) {
+			int eq = pair.indexOf('=');
+			if (eq > 0) {
+				out.put(URLDecoder.decode(pair.substring(0, eq), StandardCharsets.UTF_8), URLDecoder.decode(pair.substring(eq + 1), StandardCharsets.UTF_8));
+			}
+		}
+		return out;
 	}
 
 	public int port() {
