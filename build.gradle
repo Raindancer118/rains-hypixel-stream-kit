@@ -91,5 +91,6 @@ java {
 
 tasks.matching { it.name == 'runClientGameTest' }.configureEach {
 	environment 'ALSOFT_DRIVERS', 'null'
+	systemProperty 'rainsstreamkit.overlayPort', '25590'
 	timeout = java.time.Duration.ofMinutes(8)
 }

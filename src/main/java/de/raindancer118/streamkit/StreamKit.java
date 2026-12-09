@@ -101,6 +101,8 @@ public final class StreamKit implements ClientModInitializer {
 		dataDir = FabricLoader.getInstance().getGameDir().resolve(MOD_ID);
 		configFile = FabricLoader.getInstance().getConfigDir().resolve(MOD_ID + ".json");
 		config = Config.load(configFile);
+		// lets the gametest run next to a client that already serves the overlays
+		config.overlayPort = Integer.getInteger("rainsstreamkit.overlayPort", config.overlayPort);
 		io = Executors.newSingleThreadExecutor(r -> {
 			Thread t = new Thread(r, "streamkit-io");
 			t.setDaemon(true);
