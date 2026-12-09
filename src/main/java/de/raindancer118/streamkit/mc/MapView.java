@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import de.raindancer118.streamkit.StreamKit;
 import de.raindancer118.streamkit.zombies.map.BlockTiles;
 import de.raindancer118.streamkit.zombies.map.KnownWindows;
-import de.raindancer118.streamkit.zombies.map.Labels;
+import de.raindancer118.streamkit.zombies.map.Callouts;
 import de.raindancer118.streamkit.zombies.map.Markers;
 import de.raindancer118.streamkit.zombies.map.Spawns;
 import de.raindancer118.streamkit.zombies.map.StratMap;
@@ -26,7 +26,7 @@ import java.util.Map;
 final class MapView {
 	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(StreamKit.MOD_ID, "strat_map");
 	private static final long REDRAW_MS = 2000;
-	/** Blocks drawn around the default frame, so you can drag a little past it. */
+	/** Blocks drawn around the view, so dragging a little does not redraw. */
 	private static final int MARGIN = 32;
 	/** Largest side of the texture in pixels; bigger regions get fewer pixels per block. */
 	private static final int MAX_PIXELS = 2560;
@@ -46,7 +46,14 @@ final class MapView {
 	private String drawnKey;
 	private long drawnAt;
 	private int texW, texH;
-	private double zoom = 1, panX, panZ;
+	private static final double MAX_ZOOM = 16;
+	private static final int LINE = 10;
+	private double zoom = 1;
+	/** The block in the middle of the box once you zoomed or dragged; null follows the default frame. */
+	private Double centreX, centreZ;
+	/** Where the last frame put things, for zooming at the mouse. */
+	private double lastScale, lastCentreX, lastCentreZ, boxMidX, boxMidY;
+	private String drawnBase;
 	private Terrain.Bounds framed;
 	private Terrain.Bounds texBounds;
 	private final BlockTextures textures;
@@ -96,8 +103,7 @@ final class MapView {
 		if (!known.isEmpty()) {
 			mapName = known.get((known.indexOf(mapName) + 1) % known.size());
 			floor = null;
-			zoom = 1;
-			panX = panZ = 0;
+			resetView();
 		}
 	}
 
@@ -125,13 +131,33 @@ final class MapView {
 		return levels.isEmpty() ? (player != null ? player.getBlockY() : 64) : levels.getFirst();
 	}
 
-	void zoom(double delta) {
-		zoom = Math.clamp(zoom * (delta > 0 ? 1.25 : 0.8), 1, 8);
+	private void resetView() {
+		zoom = 1;
+		centreX = centreZ = null;
+	}
+
+	/** Zooms in or out keeping the block under the mouse where it is. */
+	void zoom(double delta, double mouseX, double mouseY) {
+		if (lastScale <= 0) {
+			return;
+		}
+		double atX = lastCentreX + (mouseX - boxMidX) / lastScale, atZ = lastCentreZ + (mouseY - boxMidY) / lastScale;
+		double next = Math.clamp(zoom * (delta > 0 ? 1.25 : 0.8), 1, MAX_ZOOM);
+		if (next <= 1.0001) {
+			resetView();
+			return;
+		}
+		double scale = lastScale / zoom * next;
+		zoom = next;
+		centreX = atX - (mouseX - boxMidX) / scale;
+		centreZ = atZ - (mouseY - boxMidY) / scale;
 	}
 
 	void pan(double dx, double dy) {
-		panX += dx;
-		panZ += dy;
+		if (lastScale > 0) {
+			centreX = lastCentreX - dx / lastScale;
+			centreZ = lastCentreZ - dy / lastScale;
+		}
 	}
 
 	/** From the sky every storey is in view, so are its rooms and windows. */
@@ -150,30 +176,36 @@ final class MapView {
 		Terrain.Bounds v = frame(map, f);
 		Font font = Draw.font();
 		int mapH = height - 14;
-		double scale = Math.min(width / (double) v.width(), mapH / (double) v.height()) * zoom;
+		List<StratMap.Room> rooms = map.rooms().stream().filter(r -> shown(map, r.y(), f)).toList();
+		// Room names sit in a column on either side, so the map itself stays clear.
+		int gutter = rooms.stream().mapToInt(r -> font.width(r.name())).max().orElse(-10) + 10;
+		double fit = Math.min((width - 2 * gutter) / (double) v.width(), mapH / (double) v.height());
 		// Whole pixels per block keep textures even, but below 4 rounding down would waste too much of the box.
-		if (scale >= 4 && zoom == 1) {
-			scale = Math.floor(scale);
+		if (fit >= 4) {
+			fit = Math.floor(fit);
 		}
-		upload(map, f, b, v, scale * Minecraft.getInstance().getWindow().getGuiScale());
+		double scale = fit * zoom;
+		// Dragging stops at the edge of what was scanned, so the view never runs off into nothing.
+		double cx = Math.clamp(centreX != null ? centreX : v.minX() + v.width() / 2.0, b.minX(), b.maxX());
+		double cz = Math.clamp(centreZ != null ? centreZ : v.minZ() + v.height() / 2.0, b.minZ(), b.maxZ());
+		double midX = left + width / 2.0, midY = top + mapH / 2.0;
+		lastScale = scale;
+		lastCentreX = cx;
+		lastCentreZ = cz;
+		boxMidX = midX;
+		boxMidY = midY;
+		upload(map, f, b, new Terrain.Bounds((int) Math.floor(cx - width / 2.0 / scale), (int) Math.floor(cz - mapH / 2.0 / scale),
+				(int) Math.ceil(cx + width / 2.0 / scale), (int) Math.ceil(cz + mapH / 2.0 / scale)), scale * Minecraft.getInstance().getWindow().getGuiScale());
 		// Place everything by the region the texture was drawn for; the scanned area may have grown since.
 		b = texBounds;
 		int drawW = (int) Math.round(b.width() * scale), drawH = (int) Math.round(b.height() * scale);
-		int x0 = left + (int) ((width - v.width() * scale) / 2 - (v.minX() - b.minX()) * scale + panX);
-		int y0 = top + (int) ((mapH - v.height() * scale) / 2 - (v.minZ() - b.minZ()) * scale + panZ);
+		int x0 = (int) Math.round(midX - (cx - b.minX()) * scale);
+		int y0 = (int) Math.round(midY - (cz - b.minZ()) * scale);
 
 		g.enableScissor(left, top, left + width, top + mapH);
 		g.fill(left, top, left + width, top + mapH, 0x66000000);
 		g.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x0, y0, 0f, 0f, drawW, drawH, texW, texH, texW, texH);
 
-		Labels labels = new Labels(10);
-		for (StratMap.Room r : map.rooms()) {
-			if (shown(map, r.y(), f)) {
-				int rx = x0 + (int) ((r.x() - b.minX()) * scale), ry = y0 + (int) ((r.z() - b.minZ()) * scale);
-				int w = font.width(r.name());
-				g.text(font, r.name(), rx - w / 2, labels.place(rx, ry - 4, w + 2), 0xFFFFFFFF, true);
-			}
-		}
 		List<String> hover = null;
 		for (KnownWindows.Window w : map.windows()) {
 			if (shown(map, w.y(), f)) {
@@ -208,6 +240,7 @@ final class MapView {
 				hover = lines;
 			}
 		}
+		callouts(g, font, rooms, b, x0, y0, scale, left, top, width, mapH, gutter);
 		LocalPlayer player = Minecraft.getInstance().player;
 		if (player != null && map == mod.maps().current()) {
 			you(g, x0 + (int) ((player.getX() - b.minX()) * scale), y0 + (int) ((player.getZ() - b.minZ()) * scale), player.getYRot());
@@ -219,6 +252,65 @@ final class MapView {
 			Draw.tooltip(g, hover, mouseX + 10, mouseY - 6);
 		}
 		return true;
+	}
+
+	/**
+	 * Each room's name in the column on its side of the box, with a line to a dot in the room. Rooms scrolled out
+	 * of view lose their name; names crowding a column stack in the order of their rooms, so lines do not cross.
+	 */
+	private static void callouts(GuiGraphicsExtractor g, Font font, List<StratMap.Room> rooms, Terrain.Bounds b, int x0, int y0, double scale,
+			int left, int top, int width, int mapH, int gutter) {
+		List<int[]> west = new ArrayList<>(), east = new ArrayList<>();
+		List<String> westNames = new ArrayList<>(), eastNames = new ArrayList<>();
+		for (StratMap.Room r : rooms) {
+			int ax = x0 + (int) ((r.x() - b.minX()) * scale), ay = y0 + (int) ((r.z() - b.minZ()) * scale);
+			if (ax < left + gutter || ax > left + width - gutter || ay < top || ay > top + mapH) {
+				continue;
+			}
+			boolean isWest = ax < left + width / 2;
+			(isWest ? west : east).add(new int[]{ax, ay});
+			(isWest ? westNames : eastNames).add(r.name());
+		}
+		for (int side = 0; side < 2; side++) {
+			List<int[]> anchors = side == 0 ? west : east;
+			List<String> names = side == 0 ? westNames : eastNames;
+			if (anchors.isEmpty()) {
+				continue;
+			}
+			int[] ys = Callouts.stack(anchors.stream().mapToInt(a -> a[1]).toArray(), LINE, top + 2, top + mapH - 2);
+			int edge = side == 0 ? left + gutter - 3 : left + width - gutter + 3;
+			g.fill(side == 0 ? left : edge, top, side == 0 ? edge : left + width, top + mapH, 0x88000000);
+			for (int i = 0; i < anchors.size(); i++) {
+				int[] a = anchors.get(i);
+				int ly = ys[i] + 4;
+				line(g, edge, ly, a[0], a[1], 0xFF000000, 1);
+				line(g, edge, ly, a[0], a[1], 0xFFE0E0E0, 0);
+				dot(g, a[0], a[1], 0xFFFFFFFF, 1);
+				int w = font.width(names.get(i));
+				g.text(font, names.get(i), side == 0 ? edge - 3 - w : edge + 3, ys[i], 0xFFFFFFFF, true);
+			}
+		}
+	}
+
+	/** A one-pixel line, stepped like a map item would draw it; {@code shadow} shifts it a pixel down-right. */
+	private static void line(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2, int argb, int shadow) {
+		int dx = Math.abs(x2 - x1), dy = -Math.abs(y2 - y1), sx = x1 < x2 ? 1 : -1, sy = y1 < y2 ? 1 : -1, err = dx + dy;
+		int x = x1, y = y1;
+		while (true) {
+			g.fill(x + shadow, y + shadow, x + shadow + 1, y + shadow + 1, argb);
+			if (x == x2 && y == y2) {
+				return;
+			}
+			int e2 = 2 * err;
+			if (e2 >= dy) {
+				err += dy;
+				x += sx;
+			}
+			if (e2 <= dx) {
+				err += dx;
+				y += sy;
+			}
+		}
 	}
 
 	/** The default frame, held still for a few seconds so it does not wobble as you walk. */
@@ -241,12 +333,18 @@ final class MapView {
 	 * terrain at most every two seconds. Textures get as many pixels per block as the screen shows, never more:
 	 * drawn smaller with nearest sampling they shimmer and tear along the quad's diagonal.
 	 */
-	private void upload(StratMap map, int f, Terrain.Bounds all, Terrain.Bounds frame, double screenPxPerBlock) {
-		Terrain.Bounds region = region(all, frame);
-		int px = 2;
-		while (px * 2 <= Math.min(BlockTextures.SIZE, screenPxPerBlock)) {
-			px *= 2;
+	private void upload(StratMap map, int f, Terrain.Bounds all, Terrain.Bounds visible, double screenPxPerBlock) {
+		int want = 2;
+		while (want * 2 <= Math.min(BlockTextures.SIZE, screenPxPerBlock)) {
+			want *= 2;
 		}
+		String base = map.name() + "|" + f + "|" + roofs + "|" + want;
+		Terrain.Bounds seen = new Terrain.Bounds(Math.max(all.minX(), visible.minX()), Math.max(all.minZ(), visible.minZ()),
+				Math.min(all.maxX(), visible.maxX()), Math.min(all.maxZ(), visible.maxZ()));
+		// Dragging and zooming reuse the texture while it still covers the view; only then is a new region drawn.
+		Terrain.Bounds region = base.equals(drawnBase) && texBounds != null && covers(texBounds, seen) ? texBounds : region(all, visible);
+		drawnBase = base;
+		int px = want;
 		int side = Math.max(region.width(), region.height());
 		while (px > 2 && side * px > MAX_PIXELS) {
 			px /= 2;
@@ -279,9 +377,13 @@ final class MapView {
 		texture.upload();
 	}
 
-	private static Terrain.Bounds region(Terrain.Bounds all, Terrain.Bounds frame) {
-		int cx = (frame.minX() + frame.maxX()) / 2, cz = (frame.minZ() + frame.maxZ()) / 2;
-		int halfW = Math.min(frame.width() / 2 + MARGIN, MAX_BLOCKS / 2), halfH = Math.min(frame.height() / 2 + MARGIN, MAX_BLOCKS / 2);
+	private static boolean covers(Terrain.Bounds tex, Terrain.Bounds seen) {
+		return tex.minX() <= seen.minX() && tex.minZ() <= seen.minZ() && tex.maxX() >= seen.maxX() && tex.maxZ() >= seen.maxZ();
+	}
+
+	private static Terrain.Bounds region(Terrain.Bounds all, Terrain.Bounds visible) {
+		int cx = (visible.minX() + visible.maxX()) / 2, cz = (visible.minZ() + visible.maxZ()) / 2;
+		int halfW = Math.min(visible.width() / 2 + MARGIN, MAX_BLOCKS / 2), halfH = Math.min(visible.height() / 2 + MARGIN, MAX_BLOCKS / 2);
 		return new Terrain.Bounds(Math.max(all.minX(), cx - halfW), Math.max(all.minZ(), cz - halfH),
 				Math.min(all.maxX(), cx + halfW), Math.min(all.maxZ(), cz + halfH));
 	}

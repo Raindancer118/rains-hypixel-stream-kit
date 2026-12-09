@@ -391,7 +391,7 @@ public final class StatsScreen extends Screen {
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY) {
 		if (page == Page.MAP && deltaY != 0) {
-			mapView.zoom(deltaY);
+			mapView.zoom(deltaY, mouseX, mouseY);
 			return true;
 		}
 		if (deltaY != 0) {

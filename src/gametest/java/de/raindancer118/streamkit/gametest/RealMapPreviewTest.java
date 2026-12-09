@@ -107,6 +107,15 @@ public class RealMapPreviewTest implements FabricClientGameTest {
 			context.setScreen(() -> new StatsScreen(mod, null).show(StatsScreen.Page.MAP));
 			context.waitTicks(10);
 			context.takeScreenshot("rsk_real_map");
+			// Six notches of the wheel a little left of the middle, the way you would zoom in on a room.
+			context.runOnClient(client -> {
+				var screen = client.gui.screen();
+				for (int i = 0; i < 6; i++) {
+					screen.mouseScrolled(screen.width / 2.0 - 30, screen.height / 2.0, 0, 1);
+				}
+			});
+			context.waitTicks(10);
+			context.takeScreenshot("rsk_real_map_zoomed");
 			context.setScreen(() -> new StatsScreen(mod, null).show(StatsScreen.Page.MAP).withNextFloor());
 			context.waitTicks(10);
 			context.takeScreenshot("rsk_real_map_upstairs");
