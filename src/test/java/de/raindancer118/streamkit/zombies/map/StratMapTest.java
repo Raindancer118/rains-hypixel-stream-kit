@@ -319,6 +319,17 @@ class StratMapTest {
 	}
 
 	@Test
+	void standingInTheHotelNextToTheAlleysSpawnIsStillTheHotel() {
+		// The known points are where zombies spawn, a few blocks outside the wall; one of the Alley's lies right
+		// next to the Hotel. Seen on the real Dead End.
+		StratMap map = new StratMap("Dead End");
+		map.windows(KnownWindows.bundled().of("Dead End"));
+		assertThat(map.roomAt(6.5, 69, 38.4)).isEqualTo("Hotel");
+		assertThat(map.roomAt(23.5, 68.5, 26.5)).isEqualTo("Alley");
+		assertThat(map.roomAt(46.3, 75, 42.3)).isEqualTo("Office");
+	}
+
+	@Test
 	void theOverlayKnowsYourRoomAndTheTeammatesYouCanSee() {
 		StratMap map = new StratMap("Dead End");
 		room(map.terrain());

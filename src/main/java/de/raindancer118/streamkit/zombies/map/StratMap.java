@@ -100,21 +100,36 @@ public final class StratMap {
 	/** Further than this from every window you are not in any room, say in the lobby. */
 	private static final int NO_ROOM = 24;
 
+	/** How far each window's point is moved towards the middle of its room before it counts; see {@link #roomAt}. */
+	private static final double INWARD = 10;
+
 	/**
-	 * The room you are in: the one owning the nearest window on your storey. Windows sit in a room's outer walls,
-	 * so near a wall this beats the nearest room middle; on Dead End it gets 28 of 30 spots inside rooms right.
+	 * The room you are in: the one owning the nearest window point on your storey. The known points are where
+	 * zombies spawn, outside the wall, sometimes right beside a neighbouring room, so each is first moved towards
+	 * the middle of its own room, through its window. Against the Dead End remake's repair spots this gets 30 of
+	 * 31 right; without the move, standing in the Hotel next to an Alley spawn read as Alley.
 	 */
 	public String roomAt(double x, double y, double z) {
-		KnownWindows.Window best = null;
+		Map<String, double[]> middles = new HashMap<>();
+		for (Room r : rooms()) {
+			middles.put(r.name(), new double[]{r.x(), r.z()});
+		}
+		String best = null;
 		double bestDistance = NO_ROOM;
 		for (KnownWindows.Window w : windows) {
-			double d = Math.hypot(w.x() - x, w.z() - z);
-			if (Math.abs(w.y() - y) <= SAME_STOREY && d < bestDistance) {
-				best = w;
+			if (Math.abs(w.y() - y) > SAME_STOREY) {
+				continue;
+			}
+			double[] mid = middles.get(w.room());
+			double dx = mid[0] - w.x(), dz = mid[1] - w.z(), length = Math.hypot(dx, dz);
+			double step = length == 0 ? 0 : Math.min(INWARD, length) / length;
+			double d = Math.hypot(w.x() + dx * step - x, w.z() + dz * step - z);
+			if (d < bestDistance) {
+				best = w.room();
 				bestDistance = d;
 			}
 		}
-		return best == null ? null : best.room();
+		return best;
 	}
 
 	public synchronized void visit(double x, double z) {
