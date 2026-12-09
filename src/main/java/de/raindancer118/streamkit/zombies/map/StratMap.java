@@ -27,12 +27,19 @@ import java.util.zip.GZIPOutputStream;
 public final class StratMap {
 	/** Markers and spawns this far below or above a storey's feet height still count as on it. */
 	private static final int BELOW = 6, ABOVE = 12;
+	/** Blocks around the known points that the default view still shows. */
+	public static final int PADDING = 6;
+	/** A learned spawn this close to a known window is that window. */
+	private static final double SAME_SPAWN = 3;
 
 	private final String name;
 	private final Terrain terrain = new Terrain();
 	private final Floors floors = new Floors();
 	private final Markers markers = new Markers();
 	private final Spawns spawns = new Spawns();
+	private volatile List<KnownWindows.Window> windows = List.of();
+	/** Where the player has walked: the playable area, unlike everything else the client has loaded. */
+	private int walkedMinX = Integer.MAX_VALUE, walkedMaxX = Integer.MIN_VALUE, walkedMinZ = Integer.MAX_VALUE, walkedMaxZ = Integer.MIN_VALUE;
 
 	public StratMap(String name) {
 		this.name = name;
@@ -58,6 +65,30 @@ public final class StratMap {
 		return spawns;
 	}
 
+	public List<KnownWindows.Window> windows() {
+		return windows;
+	}
+
+	public void windows(List<KnownWindows.Window> known) {
+		windows = List.copyOf(known);
+	}
+
+	public synchronized void visit(double x, double z) {
+		int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+		walkedMinX = Math.min(walkedMinX, bx);
+		walkedMaxX = Math.max(walkedMaxX, bx);
+		walkedMinZ = Math.min(walkedMinZ, bz);
+		walkedMaxZ = Math.max(walkedMaxZ, bz);
+	}
+
+	/** Learned spawns, without those that are a known window anyway. */
+	public List<Spawns.Spawn> learnedSpawns() {
+		List<KnownWindows.Window> known = windows;
+		return spawns.points().stream()
+				.filter(s -> known.stream().noneMatch(w -> Math.hypot(w.x() - s.x(), w.z() - s.z()) <= SAME_SPAWN))
+				.toList();
+	}
+
 	/** The height a map for this storey is cut at: two blocks above the feet, under any ceiling. */
 	public static int cut(int floor) {
 		return floor + 2;
@@ -66,6 +97,45 @@ public final class StratMap {
 	public boolean onFloor(double y, int floor) {
 		int[] band = floors.band(floor);
 		return y >= Math.max(band[0], floor - BELOW) && y < Math.min(band[1], floor + ABOVE);
+	}
+
+	/**
+	 * What to show by default: where you walked, the known windows, and markers and spawns on this storey, with a
+	 * little room around, cut to the scanned area. The lobby and anything else loaded around a map stay out.
+	 * You only count before anything else is known, so the frame does not follow you around.
+	 */
+	public synchronized Terrain.Bounds view(int floor, double youX, double youZ) {
+		Terrain.Bounds all = terrain.bounds();
+		if (all == null) {
+			return null;
+		}
+		int[] box = {walkedMinX, walkedMaxX, walkedMinZ, walkedMaxZ};
+		for (Markers.Marker m : markers.all()) {
+			if (onFloor(m.y(), floor)) {
+				grow(box, m.x(), m.z());
+			}
+		}
+		for (Spawns.Spawn sp : learnedSpawns()) {
+			if (onFloor(sp.y(), floor)) {
+				grow(box, sp.x(), sp.z());
+			}
+		}
+		for (KnownWindows.Window w : windows) {
+			grow(box, w.x(), w.z());
+		}
+		if (box[0] == Integer.MAX_VALUE) {
+			grow(box, youX, youZ);
+		}
+		return new Terrain.Bounds(Math.max(all.minX(), box[0] - PADDING), Math.max(all.minZ(), box[2] - PADDING),
+				Math.min(all.maxX(), box[1] + PADDING), Math.min(all.maxZ(), box[3] + PADDING));
+	}
+
+	private static void grow(int[] box, double x, double z) {
+		int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+		box[0] = Math.min(box[0], bx);
+		box[1] = Math.max(box[1], bx);
+		box[2] = Math.min(box[2], bz);
+		box[3] = Math.max(box[3], bz);
 	}
 
 	/** One pixel per block, transparent where nothing was scanned; {@code argb} maps a packed colour id. */
@@ -95,6 +165,15 @@ public final class StratMap {
 		o.addProperty("minZ", b == null ? 0 : b.minZ());
 		o.addProperty("width", b == null ? 0 : b.width());
 		o.addProperty("height", b == null ? 0 : b.height());
+		Terrain.Bounds v = view(floor, youX, youZ);
+		if (v != null) {
+			JsonObject view = new JsonObject();
+			view.addProperty("minX", v.minX());
+			view.addProperty("minZ", v.minZ());
+			view.addProperty("width", v.width());
+			view.addProperty("height", v.height());
+			o.add("view", view);
+		}
 		JsonArray levels = new JsonArray();
 		floors.levels().forEach(levels::add);
 		o.add("floors", levels);
@@ -114,7 +193,7 @@ public final class StratMap {
 		}
 		o.add("markers", ms);
 		JsonArray ss = new JsonArray();
-		for (Spawns.Spawn s : spawns.points()) {
+		for (Spawns.Spawn s : learnedSpawns()) {
 			if (!onFloor(s.y(), floor)) {
 				continue;
 			}
@@ -125,6 +204,18 @@ public final class StratMap {
 			ss.add(j);
 		}
 		o.add("spawns", ss);
+		JsonArray ws = new JsonArray();
+		for (KnownWindows.Window w : windows) {
+			if (onFloor(w.y(), floor)) {
+				JsonObject j = new JsonObject();
+				j.addProperty("room", w.room());
+				j.addProperty("n", w.number());
+				j.addProperty("x", w.x());
+				j.addProperty("z", w.z());
+				ws.add(j);
+			}
+		}
+		o.add("windows", ws);
 		JsonObject you = new JsonObject();
 		you.addProperty("x", youX);
 		you.addProperty("z", youZ);
@@ -200,6 +291,16 @@ public final class StratMap {
 			cells.add(j);
 		});
 		o.add("spawns", cells);
+		synchronized (this) {
+			if (walkedMinX != Integer.MAX_VALUE) {
+				JsonArray walked = new JsonArray();
+				walked.add(walkedMinX);
+				walked.add(walkedMaxX);
+				walked.add(walkedMinZ);
+				walked.add(walkedMaxZ);
+				o.add("walked", walked);
+			}
+		}
 		return o;
 	}
 
@@ -222,6 +323,11 @@ public final class StratMap {
 				}
 			}
 			markers.load(groups);
+		}
+		if (o.has("walked")) {
+			JsonArray w = o.getAsJsonArray("walked");
+			visit(w.get(0).getAsInt(), w.get(2).getAsInt());
+			visit(w.get(1).getAsInt(), w.get(3).getAsInt());
 		}
 		if (o.has("spawns")) {
 			Map<Long, Spawns.Cell> cells = new HashMap<>();

@@ -61,7 +61,11 @@ public final class MapLibrary {
 	}
 
 	public StratMap get(String name) {
-		return loaded.computeIfAbsent(name, n -> StratMap.load(dir, n));
+		return loaded.computeIfAbsent(name, n -> {
+			StratMap map = StratMap.load(dir, n);
+			map.windows(KnownWindows.bundled().of(n));
+			return map;
+		});
 	}
 
 	/** Names of every map with something learned, the one being played first. */

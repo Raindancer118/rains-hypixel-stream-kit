@@ -54,8 +54,8 @@ class StratMapTest {
 		int[] ids = t.render(66, t.bounds());
 		Terrain.Bounds b = t.bounds();
 		int w = b.width();
-		// Wall at x=5 is higher than the floor north of it? Same column north is also wall, so NORMAL (1).
-		assertThat(ids[1 * w + 5]).isEqualTo(STONE * 4 + 1);
+		// Walls are always lit bright, so one of floor material still stands out.
+		assertThat(ids[1 * w + 5]).isEqualTo(STONE * 4 + 2);
 		// Floor next to floor: NORMAL.
 		assertThat(ids[1 * w + 2]).isEqualTo(GRASS * 4 + 1);
 		// The northern edge has no neighbour: NORMAL too.
@@ -186,5 +186,69 @@ class StratMapTest {
 		assertThat(png.getWidth()).isEqualTo(21);
 		assertThat(png.getRGB(2, 1)).isEqualTo(0xFF000000 | (GRASS * 4 + 1));
 		assertThat(png.getRGB(15, 1) >>> 24).isZero();
+	}
+
+	@Test
+	void theViewFramesWhatWasLearnedNotTheWholeLoadedWorld() {
+		StratMap map = new StratMap("Dead End");
+		for (int x = -200; x <= 200; x += 10) {
+			map.terrain().put(x, x, new int[]{60}, new int[]{63}, new int[]{GRASS}, new int[]{GRASS});
+		}
+		assertThat(map.view(64, 0, 0).width()).isEqualTo(2 * StratMap.PADDING + 1);
+		map.markers().observe("Lucky Chest", 30.5, 65, 10.5);
+		Terrain.Bounds view = map.view(64, 0, 0);
+		assertThat(view.minX()).isEqualTo(30 - StratMap.PADDING);
+		assertThat(view.maxX()).isEqualTo(30 + StratMap.PADDING);
+		// Walking around does not move the frame once something fixed is known.
+		assertThat(map.view(64, -150, -150)).isEqualTo(view);
+		assertThat(map.state(64, 0, 0, 0).getAsJsonObject("view").get("minX").getAsInt()).isEqualTo(30 - StratMap.PADDING);
+		// Never wider than what was scanned.
+		assertThat(new StratMap("Empty").view(64, 0, 0)).isNull();
+	}
+
+	@Test
+	void theKnownWindowsComeWithTheMod() {
+		var windows = KnownWindows.bundled();
+		assertThat(windows.of("Dead End")).hasSize(30);
+		assertThat(windows.of("Bad Blood")).hasSize(31);
+		assertThat(windows.of("Alien Arcadium")).hasSize(11);
+		assertThat(windows.of("Prison")).isEmpty();
+		KnownWindows.Window first = windows.of("Dead End").getFirst();
+		assertThat(first.room()).isEqualTo("Alley");
+		assertThat(first.x()).isEqualTo(4.5);
+		assertThat(first.z()).isEqualTo(43.5);
+	}
+
+	@Test
+	void knownWindowsShowAsSpawnsAndLearnedOnesNextToThemStepAside() {
+		StratMap map = new StratMap("Dead End");
+		room(map.terrain());
+		map.windows(List.of(new KnownWindows.Window("Alley", 1, 8.5, 64, 2.5)));
+		for (int i = 0; i < 20; i++) {
+			map.spawns().observe(9, 64, 2);
+			map.spawns().observe(1, 64, 1);
+		}
+		JsonObject state = map.state(64, 0, 0, 0);
+		assertThat(state.getAsJsonArray("windows")).hasSize(1);
+		assertThat(state.getAsJsonArray("windows").get(0).getAsJsonObject().get("room").getAsString()).isEqualTo("Alley");
+		assertThat(state.getAsJsonArray("spawns")).hasSize(1);
+		assertThat(state.getAsJsonArray("spawns").get(0).getAsJsonObject().get("x").getAsDouble()).isLessThan(3);
+	}
+
+	@Test
+	void theViewFitsWhereYouWalkedAndTheWindows(@TempDir Path other) {
+		StratMap map = new StratMap("Dead End");
+		for (int x = -200; x <= 200; x += 10) {
+			map.terrain().put(x, x, new int[]{60}, new int[]{63}, new int[]{GRASS}, new int[]{GRASS});
+		}
+		map.visit(-10, -5);
+		map.visit(10, 5);
+		Terrain.Bounds view = map.view(64, 100, 100);
+		assertThat(view.minX()).isEqualTo(-10 - StratMap.PADDING);
+		assertThat(view.maxZ()).isEqualTo(5 + StratMap.PADDING);
+		map.windows(List.of(new KnownWindows.Window("Alley", 1, 40.5, 64, 0.5)));
+		assertThat(map.view(64, 0, 0).maxX()).isEqualTo(40 + StratMap.PADDING);
+		map.save(other);
+		assertThat(StratMap.load(other, "Dead End").view(64, 100, 100).minX()).isEqualTo(-10 - StratMap.PADDING);
 	}
 }

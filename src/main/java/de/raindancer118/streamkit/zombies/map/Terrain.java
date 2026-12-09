@@ -93,8 +93,9 @@ public final class Terrain {
 	}
 
 	/**
-	 * Packed colour ids row by row from the north, 0 where nothing is known. Shading compares each column with
-	 * its northern neighbour like a vanilla map: higher is bright, lower is dark.
+	 * Packed colour ids row by row from the north, 0 where nothing is known. Floors are shaded against their
+	 * northern neighbour like a vanilla map (higher bright, lower dark); walls are always bright so a wall of
+	 * the floor's own material still shows.
 	 */
 	public synchronized int[] render(int cut, Bounds b) {
 		int w = b.width(), h = b.height();
@@ -107,7 +108,7 @@ public final class Terrain {
 				}
 				Surface north = surface(b.minX() + dx, b.minZ() + dz - 1, cut);
 				int shade = 1;
-				if (north != null && north.height() < s.height()) {
+				if (s.wall() || (north != null && north.height() < s.height())) {
 					shade = 2;
 				} else if (north != null && north.height() > s.height()) {
 					shade = 0;
