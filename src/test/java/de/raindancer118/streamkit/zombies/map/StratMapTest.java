@@ -305,6 +305,35 @@ class StratMapTest {
 	}
 
 	@Test
+	void yourRoomIsTheOneWithTheNearestWindowOnYourStorey() {
+		StratMap map = new StratMap("Dead End");
+		map.windows(List.of(
+				new KnownWindows.Window("Alley", 1, 0, 64, 0),
+				new KnownWindows.Window("Office", 1, 20, 64, 0),
+				new KnownWindows.Window("Rooftop", 1, 4, 80, 0)));
+		assertThat(map.roomAt(6, 64, 1)).isEqualTo("Alley");
+		assertThat(map.roomAt(15, 64, 1)).isEqualTo("Office");
+		assertThat(map.roomAt(5, 80, 0)).isEqualTo("Rooftop");
+		assertThat(map.roomAt(500, 64, 500)).isNull();
+		assertThat(new StratMap("Prison").roomAt(0, 64, 0)).isNull();
+	}
+
+	@Test
+	void theOverlayKnowsYourRoomAndTheTeammatesYouCanSee() {
+		StratMap map = new StratMap("Dead End");
+		room(map.terrain());
+		map.windows(List.of(new KnownWindows.Window("Alley", 1, 0, 64, 0), new KnownWindows.Window("Office", 1, 30, 64, 0)));
+		JsonObject state = map.state(64, 2, 1, 0, List.of(new StratMap.Mate("Alpha_Bravo", 5.5, 3.5)));
+		assertThat(state.get("room").getAsString()).isEqualTo("Alley");
+		var rooms = state.getAsJsonArray("rooms");
+		assertThat(rooms.get(0).getAsJsonObject().get("here").getAsBoolean()).isTrue();
+		assertThat(rooms.get(1).getAsJsonObject().get("here").getAsBoolean()).isFalse();
+		JsonObject mate = state.getAsJsonArray("mates").get(0).getAsJsonObject();
+		assertThat(mate.get("name").getAsString()).isEqualTo("Alpha_Bravo");
+		assertThat(mate.get("x").getAsDouble()).isEqualTo(5.5);
+	}
+
+	@Test
 	void theViewFitsWhereYouWalkedAndTheWindows(@TempDir Path other) {
 		StratMap map = new StratMap("Dead End");
 		for (int x = -200; x <= 200; x += 10) {

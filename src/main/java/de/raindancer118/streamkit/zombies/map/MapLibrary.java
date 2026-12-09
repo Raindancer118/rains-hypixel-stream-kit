@@ -26,6 +26,8 @@ public final class MapLibrary {
 	/** Largest region a PNG is drawn for, in blocks; Zombies maps are far smaller. */
 	private static final int MAX_BLOCKS = 512 * 512;
 
+	private volatile List<StratMap.Mate> mates = List.of();
+
 	public MapLibrary(Path dir, StateHub hub, Executor io, BlockTiles tiles) {
 		this.dir = dir;
 		this.hub = hub;
@@ -89,10 +91,21 @@ public final class MapLibrary {
 
 	/** Puts the current map, cut at the storey the player stands on, into the overlay state. */
 	public void publish(int feetY, double x, double z, float yaw) {
+		publish(feetY, x, z, yaw, List.of());
+	}
+
+	/** Same, with the teammates you can see right now. */
+	public void publish(int feetY, double x, double z, float yaw, List<StratMap.Mate> seen) {
+		mates = List.copyOf(seen);
 		StratMap map = current;
 		if (map != null) {
-			hub.put("map", map.state(map.floors().nearest(feetY), x, z, yaw));
+			hub.put("map", map.state(map.floors().nearest(feetY), x, z, yaw, mates));
 		}
+	}
+
+	/** The teammates last seen, for the map tab. */
+	public List<StratMap.Mate> mates() {
+		return mates;
 	}
 
 	/** PNG of a region of one storey (or of the roofs), or null for a map nobody has played or a region too big. */

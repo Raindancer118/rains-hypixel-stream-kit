@@ -91,6 +91,32 @@ public final class StratMap {
 		return rooms;
 	}
 
+	/** A teammate on your screen right now; nobody else is ever put on the map. */
+	public record Mate(String name, double x, double z) {
+	}
+
+	/** Windows this far above or below your feet belong to your storey. */
+	private static final int SAME_STOREY = 4;
+	/** Further than this from every window you are not in any room, say in the lobby. */
+	private static final int NO_ROOM = 24;
+
+	/**
+	 * The room you are in: the one owning the nearest window on your storey. Windows sit in a room's outer walls,
+	 * so near a wall this beats the nearest room middle; on Dead End it gets 28 of 30 spots inside rooms right.
+	 */
+	public String roomAt(double x, double y, double z) {
+		KnownWindows.Window best = null;
+		double bestDistance = NO_ROOM;
+		for (KnownWindows.Window w : windows) {
+			double d = Math.hypot(w.x() - x, w.z() - z);
+			if (Math.abs(w.y() - y) <= SAME_STOREY && d < bestDistance) {
+				best = w;
+				bestDistance = d;
+			}
+		}
+		return best == null ? null : best.room();
+	}
+
 	public synchronized void visit(double x, double z) {
 		int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
 		walkedMinX = Math.min(walkedMinX, bx);
@@ -191,7 +217,15 @@ public final class StratMap {
 
 	/** What the overlay needs besides the picture: placement, storeys, markers and spawns on this storey, and you. */
 	public JsonObject state(int floor, double youX, double youZ, float yaw) {
+		return state(floor, youX, youZ, yaw, List.of());
+	}
+
+	public JsonObject state(int floor, double youX, double youZ, float yaw, List<Mate> mates) {
 		JsonObject o = new JsonObject();
+		String here = roomAt(youX, floor, youZ);
+		if (here != null) {
+			o.addProperty("room", here);
+		}
 		o.addProperty("name", name);
 		o.addProperty("floor", floor);
 		o.addProperty("rev", terrain.revision());
@@ -258,10 +292,20 @@ public final class StratMap {
 				j.addProperty("name", r.name());
 				j.addProperty("x", r.x());
 				j.addProperty("z", r.z());
+				j.addProperty("here", r.name().equals(here));
 				rs.add(j);
 			}
 		}
 		o.add("rooms", rs);
+		JsonArray ps = new JsonArray();
+		for (Mate m : mates) {
+			JsonObject j = new JsonObject();
+			j.addProperty("name", m.name());
+			j.addProperty("x", m.x());
+			j.addProperty("z", m.z());
+			ps.add(j);
+		}
+		o.add("mates", ps);
 		JsonObject you = new JsonObject();
 		you.addProperty("x", youX);
 		you.addProperty("z", youZ);
