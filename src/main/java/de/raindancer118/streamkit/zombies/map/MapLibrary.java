@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
-import java.util.function.IntUnaryOperator;
 import java.util.stream.Stream;
 
 /** All learned maps under {@code maps/}, the one being played, and what the overlay gets of it. */
@@ -20,16 +19,18 @@ public final class MapLibrary {
 	private final Path dir;
 	private final StateHub hub;
 	private final Executor io;
-	private final IntUnaryOperator argb;
+	private final BlockTiles tiles;
 	private final Map<String, StratMap> loaded = new ConcurrentHashMap<>();
 	private volatile StratMap current;
 
-	/** {@code argb} turns a packed map colour id into a pixel; Minecraft's own table in game. */
-	public MapLibrary(Path dir, StateHub hub, Executor io, IntUnaryOperator argb) {
+	/** Largest region a PNG is drawn for, in blocks; Zombies maps are far smaller. */
+	private static final int MAX_BLOCKS = 512 * 512;
+
+	public MapLibrary(Path dir, StateHub hub, Executor io, BlockTiles tiles) {
 		this.dir = dir;
 		this.hub = hub;
 		this.io = io;
-		this.argb = argb;
+		this.tiles = tiles;
 	}
 
 	public void enter(String name) {
@@ -94,8 +95,16 @@ public final class MapLibrary {
 		}
 	}
 
-	/** PNG of one storey, or null for a map nobody has played. */
-	public byte[] png(String name, int floor) {
+	/** PNG of a region of one storey (or of the roofs), or null for a map nobody has played or a region too big. */
+	public byte[] png(String name, int floor, boolean roofs, Terrain.Bounds region) {
+		return png(name, floor, roofs, region, tiles.size());
+	}
+
+	/** Same at {@code px} pixels per block, so the overlay does not pull a full-size picture every few seconds. */
+	public byte[] png(String name, int floor, boolean roofs, Terrain.Bounds region, int px) {
+		if ((long) region.width() * region.height() > MAX_BLOCKS || region.width() <= 0 || region.height() <= 0) {
+			return null;
+		}
 		StratMap map = current != null && current.name().equals(name) ? current : loaded.get(name);
 		if (map == null && Files.isDirectory(dir.resolve(StratMap.folder(name)))) {
 			map = get(name);
@@ -105,7 +114,7 @@ public final class MapLibrary {
 		}
 		try {
 			ByteArrayOutputStream out = new ByteArrayOutputStream();
-			ImageIO.write(map.image(floor, argb), "png", out);
+			ImageIO.write(map.image(roofs ? StratMap.ROOFS : StratMap.cut(floor), BlockTiles.scaled(tiles, px), region), "png", out);
 			return out.toByteArray();
 		} catch (IOException e) {
 			return null;

@@ -38,12 +38,12 @@ class StratMapTest {
 		Terrain t = new Terrain();
 		room(t);
 		// Standing on the floor at y=64, the cut is y=66: the roof is gone, the floor shows, the wall is stone.
-		assertThat(t.surface(7, 1, 66).colour()).isEqualTo(GRASS);
+		assertThat(t.surface(7, 1, 66).block()).isEqualTo(GRASS);
 		assertThat(t.surface(7, 1, 66).height()).isEqualTo(63);
-		assertThat(t.surface(5, 1, 66).colour()).isEqualTo(STONE);
+		assertThat(t.surface(5, 1, 66).block()).isEqualTo(STONE);
 		assertThat(t.surface(5, 1, 66).wall()).isTrue();
 		// From above everything, the roof is what you see.
-		assertThat(t.surface(7, 1, 200).colour()).isEqualTo(WOOD);
+		assertThat(t.surface(7, 1, 200).block()).isEqualTo(WOOD);
 		assertThat(t.surface(50, 50, 66)).isNull();
 	}
 
@@ -150,7 +150,7 @@ class StratMapTest {
 		map.save(dir);
 
 		StratMap back = StratMap.load(dir, "Bad Blood");
-		assertThat(back.terrain().surface(7, 1, 66).colour()).isEqualTo(GRASS);
+		assertThat(back.terrain().surface(7, 1, 66).block()).isEqualTo(GRASS);
 		assertThat(back.floors().levels()).containsExactly(64);
 		assertThat(back.markers().all()).hasSize(1);
 		assertThat(back.spawns().points()).hasSize(1);
@@ -177,15 +177,64 @@ class StratMapTest {
 		assertThat(state.get("width").getAsInt()).isEqualTo(10);
 	}
 
+	/** Two pixels per block, each block one flat colour; anything else has no texture. */
+	static final BlockTiles TILES = new BlockTiles() {
+		@Override
+		public int size() {
+			return 2;
+		}
+
+		@Override
+		public int[] top(int block) {
+			int c = block == GRASS ? 0xFFC8C8C8 : block == STONE ? 0xFF646464 : block == WOOD ? 0xFF8C5A28 : 0;
+			return c == 0 ? null : new int[]{c, c, c, c};
+		}
+	};
+
+	private static int shaded(int argb, int factor) {
+		int r = (argb >> 16 & 255) * factor / 255, g = (argb >> 8 & 255) * factor / 255, b = (argb & 255) * factor / 255;
+		return 0xFF000000 | r << 16 | g << 8 | b;
+	}
+
 	@Test
-	void thePngIsOnePixelPerBlockWithUnknownLeftClear() {
+	void theSatelliteViewDrawsEveryBlocksTopTextureShadedLikeAMap() {
 		StratMap map = new StratMap("Dead End");
 		room(map.terrain());
 		map.terrain().put(20, 0, new int[]{60}, new int[]{63}, new int[]{GRASS}, new int[]{GRASS});
-		BufferedImage png = map.image(64, id -> 0xFF000000 | id);
-		assertThat(png.getWidth()).isEqualTo(21);
-		assertThat(png.getRGB(2, 1)).isEqualTo(0xFF000000 | (GRASS * 4 + 1));
-		assertThat(png.getRGB(15, 1) >>> 24).isZero();
+		BufferedImage img = map.image(StratMap.cut(64), TILES, map.terrain().bounds());
+		assertThat(img.getWidth()).isEqualTo(21 * 2);
+		assertThat(img.getHeight()).isEqualTo(4 * 2);
+		// Floor, lit normally; the wall, always bright; nothing scanned, clear.
+		assertThat(img.getRGB(2 * 2 + 1, 1 * 2 + 1)).isEqualTo(shaded(0xFFC8C8C8, 220));
+		assertThat(img.getRGB(5 * 2, 1 * 2)).isEqualTo(0xFF646464);
+		assertThat(img.getRGB(15 * 2, 1 * 2) >>> 24).isZero();
+	}
+
+	@Test
+	void texturesCanBeDrawnSmallerForBigRegions() {
+		BlockTiles one = BlockTiles.scaled(TILES, 1);
+		assertThat(one.size()).isEqualTo(1);
+		assertThat(one.top(GRASS)).containsExactly(0xFFC8C8C8);
+		assertThat(one.top(99)).isNull();
+	}
+
+	@Test
+	void withRoofsOnYouSeeTheMapFromAbove() {
+		StratMap map = new StratMap("Dead End");
+		room(map.terrain());
+		BufferedImage img = map.image(StratMap.ROOFS, TILES, map.terrain().bounds());
+		assertThat(img.getRGB(7 * 2, 1 * 2)).isEqualTo(shaded(0xFF8C5A28, 220));
+		assertThat(img.getRGB(2 * 2, 1 * 2)).isEqualTo(shaded(0xFFC8C8C8, 220));
+	}
+
+	@Test
+	void onlyTheAskedRegionIsDrawn() {
+		StratMap map = new StratMap("Dead End");
+		room(map.terrain());
+		BufferedImage img = map.image(StratMap.cut(64), TILES, new Terrain.Bounds(5, 0, 6, 0));
+		assertThat(img.getWidth()).isEqualTo(4);
+		assertThat(img.getHeight()).isEqualTo(2);
+		assertThat(img.getRGB(0, 0)).isEqualTo(0xFF646464);
 	}
 
 	@Test

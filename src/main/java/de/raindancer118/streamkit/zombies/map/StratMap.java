@@ -19,7 +19,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.IntUnaryOperator;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -138,18 +137,35 @@ public final class StratMap {
 		box[3] = Math.max(box[3], bz);
 	}
 
-	/** One pixel per block, transparent where nothing was scanned; {@code argb} maps a packed colour id. */
-	public BufferedImage image(int floor, IntUnaryOperator argb) {
-		Terrain.Bounds b = terrain.bounds();
-		if (b == null) {
-			return new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
-		}
-		int[] ids = terrain.render(cut(floor), b);
-		BufferedImage img = new BufferedImage(b.width(), b.height(), BufferedImage.TYPE_INT_ARGB);
+	/** A cut above everything: the map as seen from the sky, roofs and all. */
+	public static final int ROOFS = Integer.MAX_VALUE / 2;
+	/** How map items light a block: a step down, level, a step up; see {@link Terrain#render}. */
+	private static final int[] SHADE = {180, 220, 255};
+
+	/**
+	 * The region from above, each block as its top texture, shaded like a map item so steps and walls read.
+	 * Transparent where nothing was scanned.
+	 */
+	public BufferedImage image(int cut, BlockTiles tiles, Terrain.Bounds region) {
+		int px = tiles.size();
+		BufferedImage img = new BufferedImage(region.width() * px, region.height() * px, BufferedImage.TYPE_INT_ARGB);
+		int[] ids = terrain.render(cut, region);
+		int[] row = new int[px * px];
 		for (int i = 0; i < ids.length; i++) {
-			if (ids[i] != 0) {
-				img.setRGB(i % b.width(), i / b.width(), argb.applyAsInt(ids[i]));
+			int id = ids[i];
+			if (id == 0) {
+				continue;
 			}
+			int[] tile = tiles.top(id >> 2);
+			if (tile == null) {
+				continue;
+			}
+			int factor = SHADE[Math.min(id & 3, 2)];
+			for (int p = 0; p < row.length; p++) {
+				int c = tile[p];
+				row[p] = (c & 0xFF000000) | ((c >> 16 & 255) * factor / 255) << 16 | ((c >> 8 & 255) * factor / 255) << 8 | (c & 255) * factor / 255;
+			}
+			img.setRGB((i % region.width()) * px, (i / region.width()) * px, px, px, row, 0, px);
 		}
 		return img;
 	}

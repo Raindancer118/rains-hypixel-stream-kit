@@ -16,7 +16,7 @@ class MapLibraryTest {
 	Path dir;
 
 	private MapLibrary library(StateHub hub) {
-		return new MapLibrary(dir, hub, Runnable::run, id -> 0xFF000000 | id);
+		return new MapLibrary(dir, hub, Runnable::run, StratMapTest.TILES);
 	}
 
 	private static void floor(StratMap map) {
@@ -48,15 +48,17 @@ class MapLibraryTest {
 	}
 
 	@Test
-	void thePngIsTheFloorAtOnePixelPerBlock() throws Exception {
+	void thePngIsTheAskedRegionWithBlockTextures() throws Exception {
 		MapLibrary maps = library(new StateHub());
 		maps.enter("Dead End");
 		floor(maps.current());
-		BufferedImage img = ImageIO.read(new ByteArrayInputStream(maps.png("Dead End", 64)));
-		assertThat(img.getWidth()).isEqualTo(6);
-		assertThat(img.getHeight()).isEqualTo(3);
-		assertThat(img.getRGB(0, 0)).isEqualTo(0xFF000000 | 5);
-		assertThat(maps.png("Nowhere", 64)).isNull();
+		BufferedImage img = ImageIO.read(new ByteArrayInputStream(maps.png("Dead End", 64, false, new Terrain.Bounds(0, 0, 5, 2))));
+		assertThat(img.getWidth()).isEqualTo(12);
+		assertThat(img.getHeight()).isEqualTo(6);
+		assertThat(img.getRGB(0, 0) >>> 24).isEqualTo(255);
+		assertThat(maps.png("Nowhere", 64, false, new Terrain.Bounds(0, 0, 5, 2))).isNull();
+		// A huge region is refused rather than eating the heap.
+		assertThat(maps.png("Dead End", 64, false, new Terrain.Bounds(0, 0, 5000, 5000))).isNull();
 	}
 
 	@Test
