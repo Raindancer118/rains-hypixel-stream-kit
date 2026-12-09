@@ -14,15 +14,15 @@ import java.nio.file.Path;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
 /**
- * {@code /rsk} opens the stats; the rest are shortcuts for things wanted mid-stream:
- * clip, hud, url, recap, reset, settings.
+ * {@code /sk} opens the stats; the rest are shortcuts for things wanted mid-stream:
+ * clip, hud, url, recap, reset, settings. {@code /rsk} is the same command, for when another mod owns /sk.
  */
 public final class Commands {
 	private Commands() {
 	}
 
 	public static void register(CommandDispatcher<FabricClientCommandSource> dispatcher, StreamKit mod) {
-		dispatcher.register(literal("rsk")
+		var root = dispatcher.register(literal("sk")
 				.executes(c -> {
 					mod.openLater(new StatsScreen(mod, null));
 					return 1;
@@ -68,5 +68,6 @@ public final class Commands {
 					StreamKit.say(Component.literal("Tonight's totals start over").withStyle(ChatFormatting.GRAY));
 					return 1;
 				})));
+		dispatcher.register(literal("rsk").executes(root.getCommand()).redirect(root));
 	}
 }

@@ -2,7 +2,7 @@ package de.raindancer118.streamkit.zombies;
 
 import com.google.gson.JsonObject;
 
-/** Totals since the game started or since {@code /rsk reset}. */
+/** Totals since the game started or since {@code /sk reset}. */
 public final class Session {
 	private int games;
 	private int bestRound;

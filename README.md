@@ -15,13 +15,13 @@ item tooltip with a rarity from Common to Mythic.
 - Lucky Chest rolls, power-ups, doors, windows repaired
 - Bests per map and difficulty, every past game, and tonight's totals
 
-`/rsk` opens all of it in game: the last game (or the running one) next to every detail, your
+`/sk` opens all of it in game: the last game (or the running one) next to every detail, your
 history, your bests and tonight.
 
 ## On stream
 
 The mod runs a small web server on your own machine (`127.0.0.1`, nothing leaves your PC). Add the
-overlays in OBS as Browser Sources. `/rsk url` prints the address. The page lists every overlay with a
+overlays in OBS as Browser Sources. `/sk url` prints the address. The page lists every overlay with a
 live preview:
 
 | Overlay | Shows |
@@ -46,13 +46,13 @@ between clips. The mod only saves and starts the replay buffer; it never switche
 
 | | |
 |---|---|
-| `/rsk` | Stats screen |
-| `/rsk settings` | Settings (also in Mod Menu) |
-| `/rsk clip` | Save a clip now |
-| `/rsk hud` | In-game sidebar on or off (off by default) |
-| `/rsk url` | Overlay address |
-| `/rsk recap` | Open the latest recap PNG |
-| `/rsk reset` | Start tonight's totals over |
+| `/sk` | Stats screen (`/rsk` works too) |
+| `/sk settings` | Settings (also in Mod Menu) |
+| `/sk clip` | Save a clip now |
+| `/sk hud` | In-game sidebar on or off (off by default) |
+| `/sk url` | Overlay address |
+| `/sk recap` | Open the latest recap PNG |
+| `/sk reset` | Start tonight's totals over |
 
 ## Fair play
 

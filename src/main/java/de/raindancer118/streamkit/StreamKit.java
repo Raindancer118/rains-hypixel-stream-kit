@@ -208,7 +208,7 @@ public final class StreamKit implements ClientModInitializer {
 		String result = Boards.bool(last, "won") ? "§6Won " : "§cRound " + last.get("round").getAsInt() + " §7on ";
 		say(Component.literal(result + "§f" + Boards.str(last, "map", "Zombies") + " §8· ")
 				.append(Component.literal("§bAll stats").withStyle(s -> s
-						.withClickEvent(new ClickEvent.RunCommand("rsk"))
+						.withClickEvent(new ClickEvent.RunCommand("sk"))
 						.withHoverEvent(new HoverEvent.ShowText(hover)))));
 	}
 
@@ -239,7 +239,7 @@ public final class StreamKit implements ClientModInitializer {
 
 	private CompletableFuture<String> saveClip() {
 		if (!config.obsEnabled) {
-			return CompletableFuture.failedFuture(new IllegalStateException("OBS is off. Turn it on in /rsk"));
+			return CompletableFuture.failedFuture(new IllegalStateException("OBS is off. Turn it on in /sk"));
 		}
 		return obs().saveReplayBuffer();
 	}
@@ -289,7 +289,7 @@ public final class StreamKit implements ClientModInitializer {
 	private void announceServerProblem() {
 		if (server == null && !warnedServer) {
 			warnedServer = true;
-			say(Component.literal("Overlays are off: " + serverError + ". Pick another port in /rsk.").withStyle(ChatFormatting.GRAY));
+			say(Component.literal("Overlays are off: " + serverError + ". Pick another port in /sk.").withStyle(ChatFormatting.GRAY));
 		}
 	}
 

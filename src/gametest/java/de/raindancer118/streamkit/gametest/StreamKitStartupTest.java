@@ -55,13 +55,16 @@ public class StreamKitStartupTest implements FabricClientGameTest {
 			StreamKit mod = StreamKit.get();
 			context.waitTick();
 			context.runOnClient(client -> {
-				CommandNode<FabricClientCommandSource> rsk = ClientCommands.getActiveDispatcher().getRoot().getChild("rsk");
+				CommandNode<FabricClientCommandSource> rsk = ClientCommands.getActiveDispatcher().getRoot().getChild("sk");
 				if (rsk == null) {
-					throw new AssertionError("/rsk is not registered");
+					throw new AssertionError("/sk is not registered");
+				}
+				if (ClientCommands.getActiveDispatcher().getRoot().getChild("rsk") == null) {
+					throw new AssertionError("/rsk alias is missing");
 				}
 				for (String sub : SUBCOMMANDS) {
 					if (rsk.getChild(sub) == null) {
-						throw new AssertionError("/rsk " + sub + " is missing");
+						throw new AssertionError("/sk " + sub + " is missing");
 					}
 				}
 				Config config = mod.config().copy();
@@ -107,11 +110,15 @@ public class StreamKitStartupTest implements FabricClientGameTest {
 			context.waitTicks(10);
 			context.takeScreenshot("rsk_chat_recap");
 
-			// The chat line's click runs /rsk; the same path must open the stats.
-			context.runOnClient(client -> client.player.connection.sendUnattendedCommand("rsk", null));
+			// The chat line's click runs /sk; the same path must open the stats.
+			context.runOnClient(client -> client.player.connection.sendUnattendedCommand("sk", null));
 			context.waitFor(client -> client.gui.screen() instanceof StatsScreen);
 			context.waitTicks(3);
 			context.takeScreenshot("rsk_stats_game");
+			// The alias reaches the same subcommands.
+			context.setScreen(() -> null);
+			context.runOnClient(client -> client.player.connection.sendUnattendedCommand("rsk settings", null));
+			context.waitFor(client -> client.gui.screen() instanceof SettingsScreen);
 			for (StatsScreen.Page page : List.of(StatsScreen.Page.HISTORY, StatsScreen.Page.BESTS, StatsScreen.Page.TONIGHT)) {
 				context.setScreen(() -> new StatsScreen(mod, null).show(page));
 				context.waitTicks(3);
