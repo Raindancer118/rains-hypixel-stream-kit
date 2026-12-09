@@ -135,20 +135,29 @@
       }
     ]
   },
-  "reload.rocket": {
-    "subtitle": "subtitles.rainsstreamkit.reload",
-    "sounds": [
-      {
-        "name": "rainsstreamkit:zombies/reload_rocket",
-        "attenuation_distance": 12
-      }
-    ]
-  },
   "reload.click": {
     "subtitle": "subtitles.rainsstreamkit.reload",
     "sounds": [
       {
         "name": "rainsstreamkit:zombies/reload_click",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "reload.rifle": {
+    "subtitle": "subtitles.rainsstreamkit.reload",
+    "sounds": [
+      {
+        "name": "rainsstreamkit:zombies/reload_rifle",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "reload.bolt": {
+    "subtitle": "subtitles.rainsstreamkit.reload",
+    "sounds": [
+      {
+        "name": "rainsstreamkit:zombies/reload_bolt",
         "attenuation_distance": 12
       }
     ]

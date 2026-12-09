@@ -35,7 +35,7 @@ Zombie Soaker, Zombie Zapper, Elder Gun, Gold Digger and Rainbow Rifle. Players 
 yours kicks back on every shot and tilts over while it reloads. Turn it off under Settings, HUD, "3D guns".
 
 Hypixel plays the same blast for every gun. With "Gun sounds" on, each shot and reload sounds like the gun
-that made it, also for teammates. The sounds are CC0 recordings from freesound.org, credited in
+that made it, also for teammates. The Rocket Launcher keeps Hypixel's own reload sound. The sounds are CC0 recordings from freesound.org, credited in
 `assets/rainsstreamkit/licenses/gun-sounds-CREDITS.md`.
 
 The models are Java block models (open them in Blockbench); `tools/weapons/generate.py` builds them with

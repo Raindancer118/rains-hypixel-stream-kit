@@ -11,7 +11,7 @@ public final class GunSounds {
 	public static final Set<String> SHOT_EVENTS = Set.of("gun.pistol", "gun.rifle", "gun.sniper", "gun.shotgun",
 			"gun.double_barrel", "gun.rocket_launcher", "gun.flamethrower", "gun.zombie_soaker", "gun.zombie_zapper",
 			"gun.elder_gun", "gun.gold_digger", "gun.rainbow_rifle", "gun.blow_dart");
-	public static final Set<String> RELOAD_EVENTS = Set.of("reload.mag", "reload.shells", "reload.rocket", "reload.click");
+	public static final Set<String> RELOAD_EVENTS = Set.of("reload.mag", "reload.rifle", "reload.bolt", "reload.shells", "reload.click");
 	/** Sounds play at the shooter's eyes; anyone further than this away did not fire it. */
 	private static final double REACH = 4;
 
@@ -41,14 +41,21 @@ public final class GunSounds {
 		if (nearest == null) {
 			return null;
 		}
-		String event = shot ? "gun." + nearest.gun : "reload." + reloadKind(nearest.gun);
+		String kind = shot ? null : reloadKind(nearest.gun);
+		if (!shot && kind == null) {
+			return null;
+		}
+		String event = shot ? "gun." + nearest.gun : "reload." + kind;
 		return new Play("rainsstreamkit:" + event, nearest.gun, nearest.self, shot);
 	}
 
 	private static String reloadKind(String gun) {
 		return switch (gun) {
 			case "shotgun", "double_barrel" -> "shells";
-			case "rocket_launcher" -> "rocket";
+			case "rifle" -> "rifle";
+			case "sniper" -> "bolt";
+			// no recording sounded right yet, Hypixel's own stays
+			case "rocket_launcher" -> null;
 			case "flamethrower", "zombie_soaker", "blow_dart" -> "click";
 			default -> "mag";
 		};

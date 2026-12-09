@@ -26,15 +26,23 @@ class GunSoundsTest {
 
 	@Test
 	void theLowGallopIsAReloadMatchedToTheKindOfGun() {
-		List<Shooter> me = List.of(new Shooter("double_barrel", 0, 64, 0, true));
-		assertThat(GunSounds.replace("minecraft:entity.horse.gallop", RELOAD_PITCH, 0, 64, 0, me).event())
-				.isEqualTo("rainsstreamkit:reload.shells");
-		assertThat(GunSounds.replace("minecraft:entity.horse.gallop", RELOAD_PITCH, 0, 64, 0,
-				List.of(new Shooter("rifle", 0, 64, 0, true))).event()).isEqualTo("rainsstreamkit:reload.mag");
-		assertThat(GunSounds.replace("minecraft:entity.horse.gallop", RELOAD_PITCH, 0, 64, 0,
-				List.of(new Shooter("rocket_launcher", 0, 64, 0, true))).event()).isEqualTo("rainsstreamkit:reload.rocket");
-		assertThat(GunSounds.replace("minecraft:entity.horse.gallop", RELOAD_PITCH, 0, 64, 0,
-				List.of(new Shooter("zombie_soaker", 0, 64, 0, true))).event()).isEqualTo("rainsstreamkit:reload.click");
+		assertThat(reload("pistol")).isEqualTo("rainsstreamkit:reload.mag");
+		assertThat(reload("rifle")).isEqualTo("rainsstreamkit:reload.rifle");
+		assertThat(reload("sniper")).isEqualTo("rainsstreamkit:reload.bolt");
+		assertThat(reload("double_barrel")).isEqualTo("rainsstreamkit:reload.shells");
+		assertThat(reload("zombie_soaker")).isEqualTo("rainsstreamkit:reload.click");
+	}
+
+	@Test
+	void gunsWithoutAReloadSoundKeepHypixels() {
+		List<Shooter> me = List.of(new Shooter("rocket_launcher", 0, 64, 0, true));
+		assertThat(GunSounds.replace("minecraft:entity.horse.gallop", RELOAD_PITCH, 0, 64, 0, me)).isNull();
+	}
+
+	private static String reload(String gun) {
+		GunSounds.Play play = GunSounds.replace("minecraft:entity.horse.gallop", RELOAD_PITCH, 0, 64, 0,
+				List.of(new Shooter(gun, 0, 64, 0, true)));
+		return play == null ? null : play.event();
 	}
 
 	@Test
