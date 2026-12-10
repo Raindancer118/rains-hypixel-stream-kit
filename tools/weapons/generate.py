@@ -312,22 +312,39 @@ DISPLAY = {
 
 STEEL, DARK, BLACK, LIGHT = 0x8C9196, 0x3B3F44, 0x1E2023, 0xC8CDD2
 WALNUT, OAK, GRIPC = 0x6B4226, 0x9A6B3F, 0x2A2A2D
+SLIDE, POLY, HOOD = 0x383B40, 0x2C2E32, 0x7D8389
 
 
 def pistol():
+    """A polymer police service pistol: squared black slide, polymer frame with an accessory rail, stippled grip."""
     g = Gun("pistol", "Pistol")
-    g.box((7, 9, 2.5), (9, 11.5, 11), "metal", DARK, name="slide")
-    g.box((7.05, 10.4, 7.5), (8.95, 11.2, 10.5), "vents", BLACK, name="serrations")
-    g.box((7.5, 9.6, 1.5), (8.5, 10.6, 2.5), "metal", BLACK, name="muzzle")
-    g.box((7.1, 8, 3.5), (8.9, 9, 11), "metal", STEEL, name="frame")
-    g.box((7.25, 3.2, 8.8), (8.75, 8.2, 11.2), "grip", GRIPC, rot=("x", -22.5, (8, 8, 10)), name="grip")
-    g.box((7.15, 4, 9.2), (8.85, 7.6, 10.8), "wood", WALNUT, rot=("x", -22.5, (8, 8, 10)), name="grip panel")
-    g.box((7.55, 7, 5.8), (8.45, 7.5, 8.7), "metal", DARK, name="trigger guard")
-    g.box((7.55, 7.5, 5.8), (8.45, 8, 6.3), "metal", DARK, name="guard front")
-    g.box((7.85, 7.4, 7.2), (8.15, 8.1, 7.7), "metal", LIGHT, name="trigger")
-    g.box((7.75, 11.5, 3), (8.25, 12, 3.6), "metal", LIGHT, name="front sight")
-    g.box((7.35, 11.5, 10.1), (8.65, 12.1, 10.7), "metal", BLACK, name="rear sight")
-    g.box((7.7, 10.6, 10.9), (8.3, 11.4, 11.6), "metal", STEEL, name="hammer")
+    grip = ("x", -22.5, (8, 8, 10))
+    g.box((7.2, 9.6, 1.8), (8.8, 11.3, 11), "metal", SLIDE, name="slide")
+    g.box((7.35, 11.3, 1.9), (8.65, 11.6, 4.6), "metal", SLIDE, name="slide top front")
+    g.box((7.45, 11.3, 4.6), (8.55, 11.62, 7.2), "metal", HOOD, name="barrel hood")
+    g.box((7.35, 11.3, 7.2), (8.65, 11.6, 10.9), "metal", SLIDE, name="slide top rear")
+    g.box((8.8, 10.35, 4.6), (8.86, 11.3, 7.2), "metal", HOOD, name="ejection port")
+    g.box((7.14, 9.8, 9.1), (8.86, 11.1, 10.8), "vents", SLIDE, name="serrations")
+    g.box((7.6, 10.05, 1.68), (8.4, 10.85, 1.8), "metal", HOOD, name="muzzle")
+    g.box((7.8, 10.25, 1.63), (8.2, 10.65, 1.68), "metal", BLACK, name="bore")
+    g.box((7.8, 11.6, 2.2), (8.2, 12, 2.7), "metal", BLACK, name="front sight")
+    g.box((7.93, 11.74, 2.7), (8.07, 11.88, 2.72), "paint", 0xF2F2F2, name="front dot")
+    g.box((7.3, 11.6, 10.2), (7.8, 12.05, 10.7), "metal", BLACK, name="rear sight left")
+    g.box((8.2, 11.6, 10.2), (8.7, 12.05, 10.7), "metal", BLACK, name="rear sight right")
+    g.box((7.5, 11.72, 10.7), (7.64, 11.86, 10.72), "paint", 0xF2F2F2, name="rear dot left")
+    g.box((8.36, 11.72, 10.7), (8.5, 11.86, 10.72), "paint", 0xF2F2F2, name="rear dot right")
+    g.box((7.15, 9.3, 6.6), (7.2, 9.6, 7.8), "metal", BLACK, name="slide stop")
+    g.box((7.3, 8.6, 2.2), (8.7, 9.6, 10.9), "paint", POLY, name="frame")
+    g.box((7.35, 8.2, 2.2), (8.65, 8.6, 5.6), "vents", POLY, name="rail")
+    g.box((7.3, 8.9, 10.9), (8.7, 9.5, 11.5), "paint", POLY, name="beavertail")
+    g.box((7.45, 7.0, 5.6), (8.55, 8.6, 6.0), "paint", POLY, name="guard front")
+    g.box((7.45, 6.8, 5.6), (8.55, 7.2, 8.4), "paint", POLY, name="guard bottom")
+    g.box((7.85, 7.4, 6.9), (8.15, 8.6, 7.3), "metal", BLACK, name="trigger")
+    g.box((7.95, 7.6, 6.85), (8.05, 8.2, 6.9), "metal", HOOD, name="trigger safety")
+    g.box((7.25, 4.2, 8.6), (8.75, 8.6, 10.9), "grip", POLY, rot=grip, name="grip")
+    for y in (7.4, 6.3, 5.2):
+        g.box((7.3, y, 8.4), (8.7, y + 0.5, 8.6), "paint", POLY, rot=grip, name=f"finger groove {y}")
+    g.box((7.2, 3.8, 8.5), (8.8, 4.2, 11.0), "paint", BLACK, rot=grip, name="magazine base")
     return g
 
 
