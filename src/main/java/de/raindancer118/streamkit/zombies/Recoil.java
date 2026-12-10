@@ -26,6 +26,10 @@ public final class Recoil {
 		}
 	}
 
+	public float strength() {
+		return strength;
+	}
+
 	/** How far the gun is kicked back now, 0 at rest, about the gun's strength at the peak. */
 	public float kick(float partial) {
 		float t = Math.min(age + partial, SETTLE_TICKS);

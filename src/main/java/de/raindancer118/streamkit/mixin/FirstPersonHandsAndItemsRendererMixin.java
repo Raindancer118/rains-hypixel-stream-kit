@@ -6,6 +6,7 @@ import com.mojang.math.Axis;
 import de.raindancer118.streamkit.StreamKit;
 import de.raindancer118.streamkit.mc.CasingRenderer;
 import de.raindancer118.streamkit.mc.Guns;
+import de.raindancer118.streamkit.zombies.Ports;
 import de.raindancer118.streamkit.zombies.Reload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
@@ -16,6 +17,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
+import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -24,7 +26,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Draws the own gun's motion: the kick back after a shot, and while it reloads the muzzle dipping and the gun
- * canting inwards, with the magazine knocked home near the end.
+ * canting inwards, with the magazine knocked home near the end. The pistol's slide is drawn here on its own so it
+ * snaps back on a shot, and the ejection port is noted so the case leaves from where the gun is on screen.
  */
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 abstract class FirstPersonHandsAndItemsRendererMixin {
@@ -35,6 +38,10 @@ abstract class FirstPersonHandsAndItemsRendererMixin {
 	private static final ItemStackRenderState ROUND = new ItemStackRenderState();
 	@Unique
 	private static ItemStack round;
+	@Unique
+	private static final ItemStackRenderState SLIDE = new ItemStackRenderState();
+	@Unique
+	private static ItemStack slide;
 
 	@Unique
 	private static ItemStack round() {
@@ -50,12 +57,19 @@ abstract class FirstPersonHandsAndItemsRendererMixin {
 			@Local(argsOnly = true) ItemStack stack, @Local(argsOnly = true) PoseStack pose,
 			@Local(argsOnly = true) SubmitNodeCollector collector, @Local(argsOnly = true) int light) {
 		StreamKit kit = StreamKit.get();
-		if (kit == null || hand != InteractionHand.MAIN_HAND || Guns.model(stack) == null) {
+		if (kit == null || Guns.model(stack) == null) {
 			return;
 		}
 		Minecraft mc = Minecraft.getInstance();
 		float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 		float side = mc.player != null && mc.player.getMainArm() == HumanoidArm.LEFT ? -1 : 1;
+		if (hand != InteractionHand.MAIN_HAND) {
+			// an off-hand pistol is drawn without its slide as well, so it still needs it, at rest
+			if (Guns.pistol(stack)) {
+				submitSlide(mc, pose, collector, light, -side, 0);
+			}
+			return;
+		}
 
 		float kick = kit.config().recoil ? kit.recoil().kick(partial) : 0;
 		if (kick > 0) {
@@ -83,13 +97,37 @@ abstract class FirstPersonHandsAndItemsRendererMixin {
 			}
 			return;
 		}
-		if (tilt == 0) {
-			return;
+		if (tilt > 0) {
+			float p = reload.progress();
+			float knock = p >= 0.55f && p <= 0.75f ? (float) Math.sin(Math.PI * (p - 0.55f) / 0.2f) : 0;
+			pose.translate(-0.05f * side * tilt, -0.07f * tilt + 0.03f * knock, 0);
+			pose.rotateDegrees(Axis.ZP, -24 * side * tilt);
+			pose.rotateDegrees(Axis.XP, -10 * tilt + 5 * knock);
 		}
-		float p = reload.progress();
-		float knock = p >= 0.55f && p <= 0.75f ? (float) Math.sin(Math.PI * (p - 0.55f) / 0.2f) : 0;
-		pose.translate(-0.05f * side * tilt, -0.07f * tilt + 0.03f * knock, 0);
-		pose.rotateDegrees(Axis.ZP, -24 * side * tilt);
-		pose.rotateDegrees(Axis.XP, -10 * tilt + 5 * knock);
+		String gun = Guns.gun(stack);
+		if (Guns.pistol(stack)) {
+			// the slide cycles with every shot, also with the kick turned off
+			submitSlide(mc, pose, collector, light, side, Ports.slideBack(kit.recoil().kick(partial), kit.recoil().strength()));
+		}
+		float[] port = kit.ports().inHand(gun, side < 0);
+		if (port != null) {
+			Vector3f view = pose.last().pose().transformPosition(port[0], port[1], port[2], new Vector3f());
+			// the hand's pose space is the view turned half round the vertical axis
+			kit.handPort(gun, view.set(-view.x, view.y, -view.z));
+		}
+	}
+
+	@Unique
+	private static void submitSlide(Minecraft mc, PoseStack pose, SubmitNodeCollector collector, int light, float side, float back) {
+		if (slide == null) {
+			slide = CasingRenderer.model("zombies/pistol_slide");
+		}
+		ItemDisplayContext context = side > 0 ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
+		mc.getItemModelResolver().updateForTopItem(SLIDE, slide, context, mc.level, mc.player, 0);
+		pose.pushPose();
+		// +z is towards the camera, which is back along the barrel
+		pose.translate(0, 0, back);
+		SLIDE.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, 0);
+		pose.popPose();
 	}
 }

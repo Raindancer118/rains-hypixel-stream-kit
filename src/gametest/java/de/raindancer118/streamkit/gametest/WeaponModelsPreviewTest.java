@@ -185,7 +185,8 @@ public class WeaponModelsPreviewTest implements FabricClientGameTest {
 	}
 
 	private static void assertLauncher(Minecraft client, String model, String when) {
-		Identifier shown = de.raindancer118.streamkit.mc.Guns.model(client.player.getMainHandItem(), client.player);
+		Identifier shown = de.raindancer118.streamkit.mc.Guns.model(client.player.getMainHandItem(), client.player,
+				net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND);
 		if (shown == null || !shown.getPath().equals("zombies/" + model)) {
 			throw new AssertionError("Launcher shows " + shown + " " + when + ", expected " + model);
 		}
@@ -193,6 +194,7 @@ public class WeaponModelsPreviewTest implements FabricClientGameTest {
 
 	/** Pistol, rifle and shotgun fire with their real Hypixel sounds; each throws one casing that lands on the floor. */
 	private static void casingsFlyAndLand(ClientGameTestContext context, StreamKit mod) {
+		casingLeavesThePistolPort(context, mod);
 		context.runOnClient(client -> {
 			Object[][] shots = {{0, SoundEvents.IRON_GOLEM_HURT}, {1, null}, {2, SoundEvents.GENERIC_EXPLODE.value()}};
 			for (Object[] shot : shots) {
@@ -206,8 +208,8 @@ public class WeaponModelsPreviewTest implements FabricClientGameTest {
 				}
 			}
 			// two sniper shots before, then pistol, rifle and shotgun
-			if (mod.casings().all().size() != 5) {
-				throw new AssertionError("Expected 5 casings, got " + mod.casings().all().size());
+			if (mod.casings().all().size() != 6) {
+				throw new AssertionError("Expected 6 casings, got " + mod.casings().all().size());
 			}
 			client.player.getInventory().setSelectedSlot(2);
 		});
@@ -226,6 +228,54 @@ public class WeaponModelsPreviewTest implements FabricClientGameTest {
 		context.runOnClient(client -> {
 			client.player.setXRot(0);
 			client.player.setYRot(client.player.getYRot() - 50);
+		});
+	}
+
+	/** The pistol in hand is drawn without its slide, the slide snaps back, and the case starts at the drawn port. */
+	private static void casingLeavesThePistolPort(ClientGameTestContext context, StreamKit mod) {
+		double[] spawnY = new double[1];
+		context.runOnClient(client -> client.player.getInventory().setSelectedSlot(0));
+		context.waitTicks(10);
+		context.runOnClient(client -> {
+			Identifier fp = de.raindancer118.streamkit.mc.Guns.model(client.player.getMainHandItem(), client.player,
+					net.minecraft.world.item.ItemDisplayContext.FIRST_PERSON_RIGHT_HAND);
+			if (fp == null || !fp.getPath().equals("zombies/pistol_frame")) {
+				throw new AssertionError("First-person pistol is " + fp + ", expected the frame without its slide");
+			}
+			Vec3 port = mod.drawnPort(client, "pistol");
+			if (port == null) {
+				throw new AssertionError("The hand renderer did not note the pistol's port");
+			}
+			Vec3 eye = client.player.getEyePosition();
+			// in front of the eyes, low and to the right, where the gun is drawn
+			Vec3 rel = port.subtract(eye);
+			Vec3 look = client.player.getViewVector(1f);
+			double yaw = Math.toRadians(client.player.getYRot());
+			Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
+			if (rel.dot(look) < 0.3 || rel.dot(look) > 1.2 || rel.y > 0 || rel.dot(right) < 0.2 || port.distanceTo(eye) > 1.5) {
+				throw new AssertionError("The port is far from the eyes: " + port.distanceTo(eye));
+			}
+			int before = mod.casings().all().size();
+			mod.gunSound(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.IRON_GOLEM_HURT),
+					SoundSource.MASTER, eye.x, eye.y, eye.z, 1f, 2.4920635f, 0L));
+			var casing = mod.casings().all().get(before);
+			double off = port.distanceTo(new Vec3(casing.x, casing.y, casing.z));
+			if (off > 1e-3) {
+				throw new AssertionError("The case did not start at the port, off by " + off);
+			}
+			spawnY[0] = casing.y;
+			if (de.raindancer118.streamkit.zombies.Ports.slideBack(mod.recoil().kick(1f), mod.recoil().strength()) <= 0) {
+				throw new AssertionError("The slide did not move back with the shot");
+			}
+		});
+		context.waitTick();
+		context.takeScreenshot("rsk_pistol_slide_back");
+		context.waitTicks(2);
+		context.runOnClient(client -> {
+			var casing = mod.casings().all().getLast();
+			if (casing.y <= spawnY[0] + 0.1) {
+				throw new AssertionError("The case does not fly up out of the port: " + (casing.y - spawnY[0]));
+			}
 		});
 	}
 

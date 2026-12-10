@@ -21,6 +21,7 @@ import de.raindancer118.streamkit.mc.StreamKitHud;
 import de.raindancer118.streamkit.mc.Teammates;
 import de.raindancer118.streamkit.zombies.Boards;
 import de.raindancer118.streamkit.zombies.Casings;
+import de.raindancer118.streamkit.zombies.Ports;
 import de.raindancer118.streamkit.zombies.Rockets;
 import de.raindancer118.streamkit.zombies.GunSounds;
 import de.raindancer118.streamkit.zombies.Recoil;
@@ -45,6 +46,7 @@ import net.hypixel.modapi.HypixelModAPI;
 import net.hypixel.modapi.packet.impl.clientbound.event.ClientboundLocationPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
@@ -62,6 +64,8 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -95,6 +99,11 @@ public final class StreamKit implements ClientModInitializer {
 	private final WeaponModels weaponModels = new WeaponModels();
 	private final Reload reload = new Reload();
 	private final Recoil recoil = new Recoil();
+	private final Ports ports = Ports.load();
+	/** The own gun's ejection port in the hand's view space, as last drawn. */
+	private final Vector3f portView = new Vector3f();
+	private String portGun;
+	private long portAt;
 	private final Casings casings = new Casings();
 	private final CasingRenderer casingRenderer = new CasingRenderer();
 	private final Rockets rockets = new Rockets();
@@ -435,7 +444,7 @@ public final class StreamKit implements ClientModInitializer {
 		if (play == null) {
 			return false;
 		}
-		if (play.self() && play.shot() && weaponModels.active() && config.recoil) {
+		if (play.self() && play.shot() && weaponModels.active()) {
 			recoil.fire(play.gun());
 		}
 		if (GunSounds.ejects(play, config) && mc.level.getEntity(play.shooter()) instanceof Player shooter) {
@@ -472,13 +481,39 @@ public final class StreamKit implements ClientModInitializer {
 		Vec3 up = right.cross(look).normalize().scale(side);
 		// The gun in hand is drawn over the world, so in first person the case starts where the rear of the slide
 		// sits on screen, just above it, and arcs up and out to the right over it.
-		Vec3 at = firstPerson
-				? shooter.getEyePosition().add(look.scale(0.45)).add(right.scale(0.47)).add(up.scale(-0.1))
+		Vec3 drawn = firstPerson ? drawnPort(mc, gun) : null;
+		Vec3 at = drawn != null ? drawn
+				: firstPerson ? shooter.getEyePosition().add(look.scale(0.45)).add(right.scale(0.47)).add(up.scale(-0.1))
 				: shooter.getEyePosition().add(look.scale(0.45)).add(right.scale(0.3)).add(0, -0.35, 0);
 		// every case takes nearly the same arc, with only a little scatter
 		Vec3 velocity = right.scale(0.11 + random.nextFloat() * 0.01).add(up.scale(0.16 + random.nextFloat() * 0.016))
-				.add(look.scale(0.02)).add(shooter.getDeltaMovement());
+				.add(look.scale(0.02)).add(carried(shooter));
 		casings.eject(kind, at.x, at.y, at.z, velocity.x, velocity.y, velocity.z, shooter.getYRot(), random.nextLong(), config.casingScale);
+	}
+
+	/** The shooter's motion a case keeps; standing players report a constant downward pull, which it must not. */
+	static Vec3 carried(Player shooter) {
+		Vec3 motion = shooter.getDeltaMovement();
+		return shooter.onGround() ? new Vec3(motion.x, 0, motion.z) : motion;
+	}
+
+	/**
+	 * The world point that sits on screen where the gun in hand shows its ejection port, or null if the hand was not
+	 * drawn with this gun just now.
+	 */
+	public Vec3 drawnPort(Minecraft mc, String gun) {
+		if (!gun.equals(portGun) || System.nanoTime() - portAt > 250_000_000L) {
+			return null;
+		}
+		Camera camera = mc.gameRenderer.mainCamera();
+		float hudFov = mc.gameRenderer.gameRenderState().levelRenderState.cameraRenderState.hudFov;
+		float[] p = Ports.toWorldFov(new float[] {portView.x, portView.y, portView.z}, hudFov, camera.getFov());
+		// view space has x to the right, y up and the eyes looking down -z
+		Vector3fc left = camera.leftVector(), up = camera.upVector(), forward = camera.forwardVector();
+		return camera.position().add(
+				-left.x() * p[0] + up.x() * p[1] - forward.x() * p[2],
+				-left.y() * p[0] + up.y() * p[1] - forward.y() * p[2],
+				-left.z() * p[0] + up.z() * p[1] - forward.z() * p[2]);
 	}
 
 	/** The rocket leaves the launcher's muzzle along the line of sight. */
@@ -507,6 +542,17 @@ public final class StreamKit implements ClientModInitializer {
 
 	private boolean gunFeaturesOn() {
 		return weaponModels.active() || config.casings || config.gunSounds || config.reloadSounds;
+	}
+
+	public Ports ports() {
+		return ports;
+	}
+
+	/** Called by the hand renderer each frame with where the held gun's port is drawn. */
+	public void handPort(String gun, Vector3f view) {
+		portView.set(view);
+		portGun = gun;
+		portAt = System.nanoTime();
 	}
 
 	public Rockets rockets() {

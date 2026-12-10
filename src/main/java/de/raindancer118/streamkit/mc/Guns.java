@@ -7,6 +7,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.ItemOwner;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Map;
@@ -19,6 +20,8 @@ public final class Guns {
 
 	private static final String ROCKET_LAUNCHER = "rocket_launcher";
 	private static final Identifier EMPTY_LAUNCHER = Identifier.parse("rainsstreamkit:zombies/rocket_launcher_empty");
+	private static final String PISTOL = "pistol";
+	private static final Identifier PISTOL_FRAME = Identifier.parse("rainsstreamkit:zombies/pistol_frame");
 
 	private Guns() {
 	}
@@ -33,9 +36,15 @@ public final class Guns {
 		return gun == null ? null : MODELS.computeIfAbsent(gun, Identifier::parse);
 	}
 
-	/** Like {@link #model(ItemStack)}, but a Rocket Launcher whose rocket has left shows its empty tube. */
-	public static Identifier model(ItemStack stack, ItemOwner owner) {
+	/**
+	 * Like {@link #model(ItemStack)}, but a Rocket Launcher whose rocket has left shows its empty tube, and a pistol
+	 * in first person is drawn without its slide, which the hand renderer adds so it can snap back.
+	 */
+	public static Identifier model(ItemStack stack, ItemOwner owner, ItemDisplayContext context) {
 		Identifier model = model(stack);
+		if (model != null && context.firstPerson() && PISTOL.equals(gun(stack))) {
+			return PISTOL_FRAME;
+		}
 		LivingEntity holder = owner == null ? null : owner.asLivingEntity();
 		if (model == null || holder == null || !ROCKET_LAUNCHER.equals(gun(stack))) {
 			return model;
@@ -46,6 +55,10 @@ public final class Guns {
 	/** How far the holder's next rocket is in the tube, 0 to 1. */
 	public static float loaded(ItemStack stack, LivingEntity holder) {
 		return StreamKit.get().rockets().loaded(holder.getId(), stack.getDamageValue(), holder.level().getGameTime());
+	}
+
+	public static boolean pistol(ItemStack stack) {
+		return model(stack) != null && PISTOL.equals(gun(stack));
 	}
 
 	public static boolean rocketLauncher(ItemStack stack) {

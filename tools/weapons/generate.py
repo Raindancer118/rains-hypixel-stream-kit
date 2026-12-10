@@ -217,6 +217,8 @@ PAINTERS = {
 class Gun:
     def __init__(self, name, title):
         self.name, self.title, self.parts = name, title, []
+        self.port = None  # where spent cases leave the gun, in model units
+
 
     def box(self, frm, to, material, colour, rot=None, glow=False, name=None):
         self.parts.append(dict(frm=frm, to=to, material=material, colour=rgb(colour), rot=rot, glow=glow,
@@ -230,6 +232,8 @@ class Gun:
             return
         dy = GRIP[0] - grip["to"][1]
         dz = GRIP[1] - (grip["frm"][2] + grip["to"][2]) / 2
+        if self.port:
+            self.port = (self.port[0], self.port[1] + dy, self.port[2] + dz)
         for p in self.parts:
             p["frm"] = (p["frm"][0], p["frm"][1] + dy, p["frm"][2] + dz)
             p["to"] = (p["to"][0], p["to"][1] + dy, p["to"][2] + dz)
@@ -315,6 +319,10 @@ WALNUT, OAK, GRIPC = 0x6B4226, 0x9A6B3F, 0x2A2A2D
 SLIDE, POLY, HOOD = 0x383B40, 0x2C2E32, 0x7D8389
 
 
+SLIDE_PARTS = {"slide", "slide top front", "slide top rear", "serrations", "front sight", "front dot",
+               "rear sight left", "rear sight right", "rear dot left", "rear dot right"}
+
+
 def pistol():
     """A polymer police service pistol: squared black slide, polymer frame with an accessory rail, stippled grip."""
     g = Gun("pistol", "Pistol")
@@ -345,6 +353,7 @@ def pistol():
     for y in (7.4, 6.3, 5.2):
         g.box((7.3, y, 8.4), (8.7, y + 0.5, 8.6), "paint", POLY, rot=grip, name=f"finger groove {y}")
     g.box((7.2, 3.8, 8.5), (8.8, 4.2, 11.0), "paint", BLACK, rot=grip, name="magazine base")
+    g.port = (9.1, 11.0, 5.9)
     return g
 
 
@@ -393,6 +402,7 @@ def rifle():
     g.box((7.3, 8.4, 12.2), (8.7, 10.9, 14.4), "wood", wood, name="stock wrist")
     g.box((7.25, 7.2, 14.4), (8.75, 10.7, 18.4), "wood", wood, name="stock")
     g.box((7.2, 7.1, 18.4), (8.8, 10.8, 18.8), "metal", DARK, name="butt plate")
+    g.port = (9.15, 10.55, 8.8)
     return g
 
 
@@ -417,6 +427,7 @@ def shotgun():
     guard(g, 10.0, colour=BLACK, y=7.6, top=8.35)
     g.box((7.3, 5.8, 11.6), (8.7, 8.6, 13.0), "wood", wood, rot=("x", -22.5, (8, 8.6, 12.3)), name="grip")
     stock(g, 12.2, wood)
+    g.port = (9.15, 10.35, 9.6)
     return g
 
 
@@ -444,6 +455,7 @@ def double_barrel():
     g.box((8.05, 7.9, 11.2), (8.25, 8.6, 11.45), "metal", BLACK, name="rear trigger")
     g.box((7.3, 6.0, 11.4), (8.7, 8.6, 12.8), "wood", WALNUT, rot=("x", -22.5, (8, 8.6, 12.1)), name="grip")
     stock(g, 11.6, WALNUT, pad=DARK, pad_material="metal")
+    g.port = (8.0, 11.6, 8.8)
     return g
 
 
@@ -477,6 +489,7 @@ def sniper():
     g.box((7.4, 8.3, -1.8), (8.6, 8.7, -1.0), "metal", BLACK, name="bipod mount")
     g.box((7.05, 5.2, -1.6), (7.45, 8.6, -1.2), "metal", DARK, rot=("z", -22.5, (7.25, 8.6, -1.4)), name="bipod left")
     g.box((8.55, 5.2, -1.6), (8.95, 8.6, -1.2), "metal", DARK, rot=("z", 22.5, (8.75, 8.6, -1.4)), name="bipod right")
+    g.port = (8.9, 10.8, 7.2)
     return g
 
 
@@ -778,16 +791,28 @@ def main():
         with open(os.path.join(ROOT, "items/zombies", name + ".json"), "w") as f:
             json.dump({"model": {"type": "minecraft:model", "model": f"rainsstreamkit:item/zombies/{name}"}}, f, indent=1)
 
+    ports = {}
     for gun in GUNS + CASINGS + [rocket()]:
         model, rows, size = gun.build()
         write(gun.name, model)
         write_png(os.path.join(ROOT, "textures/item/zombies", gun.name + ".png"), rows)
         print(f"{gun.name}: {len(gun.parts)} parts, {WIDTH}x{size} atlas")
+        if gun.port:
+            ports[gun.name] = {"port": [round(v, 3) for v in gun.port],
+                               "translation": model["display"]["firstperson_righthand"]["translation"],
+                               "scale": model["display"]["firstperson_righthand"]["scale"]}
+        if gun.name == "pistol":
+            # the slide on its own, so it can snap back on a shot and open the chamber
+            for name, keep in (("pistol_frame", False), ("pistol_slide", True)):
+                write(name, dict(model, elements=[e for e in model["elements"] if (e["name"] in SLIDE_PARTS) == keep]))
         if gun.name == "rocket_launcher":
             # the same launcher without its round, and the round alone in the launcher's place for the reload
             for name, keep in (("rocket_launcher_empty", False), ("rocket_launcher_round", True)):
                 variant = dict(model, elements=[e for e in model["elements"] if (e["name"] in ROCKET_PARTS) == keep])
                 write(name, variant)
+    # read by the mod to throw cases out of the port it draws in the hand
+    with open(os.path.join(ROOT, "zombies_ports.json"), "w") as f:
+        json.dump(ports, f, indent=1)
 
 
 if __name__ == "__main__":
