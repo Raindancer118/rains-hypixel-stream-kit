@@ -457,10 +457,10 @@ public final class StreamKit implements ClientModInitializer {
 		Vec3 look = shooter.getViewVector(1f);
 		boolean firstPerson = shooter == mc.player && mc.options.getCameraType().isFirstPerson();
 		Vec3 up = right.cross(look).normalize().scale(side);
-		// The gun in hand is drawn over the world, low right of the view, so in first person the case starts just
-		// above its ejection port (about 40 degrees right of the crosshair) and arcs up and out to the right over it.
+		// The gun in hand is drawn over the world, so in first person the case starts where the rear of the slide
+		// sits on screen, just above it, and arcs up and out to the right over it.
 		Vec3 at = firstPerson
-				? shooter.getEyePosition().add(look.scale(0.7)).add(right.scale(0.6)).add(up.scale(-0.12))
+				? shooter.getEyePosition().add(look.scale(0.45)).add(right.scale(0.47)).add(up.scale(-0.1))
 				: shooter.getEyePosition().add(look.scale(0.45)).add(right.scale(0.3)).add(0, -0.35, 0);
 		// every case takes nearly the same arc, with only a little scatter
 		Vec3 velocity = right.scale(0.11 + random.nextFloat() * 0.01).add(up.scale(0.16 + random.nextFloat() * 0.016))
