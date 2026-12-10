@@ -92,6 +92,9 @@ public class WeaponModelsPreviewTest implements FabricClientGameTest {
 			world.getServer().runCommand("item replace entity @a hotbar.1 with minecraft:stone_hoe");
 			context.waitTicks(10);
 			shotSoundKicksTheGun(context, mod);
+			if (System.getenv("RSK_CASING_DEMO") != null) {
+				casingDemo(context, world, mod);
+			}
 			context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
 			context.waitTicks(5);
 			context.takeScreenshot("rsk_gun_inventory");
@@ -176,6 +179,61 @@ public class WeaponModelsPreviewTest implements FabricClientGameTest {
 		context.runOnClient(client -> {
 			client.player.setXRot(0);
 			client.player.setYRot(client.player.getYRot() - 50);
+		});
+	}
+
+	/** Frame by frame for a clip: one pistol shot, then a rifle firing at Hypixel's rate of one shot every 4 ticks. */
+	private static void casingDemo(ClientGameTestContext context, TestSingleplayerContext world, StreamKit mod) {
+		world.getServer().runCommand("fill ~-6 ~-1 ~-6 ~6 ~-1 ~6 minecraft:smooth_stone");
+		context.runOnClient(client -> {
+			mod.location("ARCADE", "ZOMBIES_DEAD_END", "Dead End", "gametest");
+			client.player.getInventory().setSelectedSlot(0);
+			client.player.setXRot(20);
+		});
+		context.waitTicks(40);
+		fire(context, mod, SoundEvents.IRON_GOLEM_HURT);
+		for (int frame = 0; frame < 30; frame++) {
+			context.takeScreenshot("rsk_demo_single_" + String.format("%02d", frame));
+			context.waitTick();
+		}
+		context.runOnClient(client -> {
+			mod.casings().clear();
+			client.player.getInventory().setSelectedSlot(1);
+		});
+		context.waitTicks(40);
+		for (int frame = 0; frame < 60; frame++) {
+			if (frame % 4 == 0 && frame < 32) {
+				fire(context, mod, null);
+			}
+			context.takeScreenshot("rsk_demo_rifle_" + String.format("%02d", frame));
+			context.waitTick();
+		}
+		context.runOnClient(client -> {
+			mod.casings().clear();
+			client.player.setXRot(10);
+			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		context.waitTicks(20);
+		for (int frame = 0; frame < 60; frame++) {
+			if (frame % 4 == 0 && frame < 32) {
+				fire(context, mod, null);
+			}
+			context.takeScreenshot("rsk_demo_third_" + String.format("%02d", frame));
+			context.waitTick();
+		}
+		context.runOnClient(client -> {
+			client.options.setCameraType(CameraType.FIRST_PERSON);
+			mod.location(null, null, null, null);
+		});
+	}
+
+	private static void fire(ClientGameTestContext context, StreamKit mod, SoundEvent registered) {
+		context.runOnClient(client -> {
+			Vec3 eye = client.player.getEyePosition();
+			Holder<SoundEvent> sound = registered == null
+					? Holder.direct(SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("fireworks.largeblast")))
+					: BuiltInRegistries.SOUND_EVENT.wrapAsHolder(registered);
+			mod.gunSound(new ClientboundSoundPacket(sound, SoundSource.MASTER, eye.x, eye.y, eye.z, 1f, 2.4920635f, 0L));
 		});
 	}
 }

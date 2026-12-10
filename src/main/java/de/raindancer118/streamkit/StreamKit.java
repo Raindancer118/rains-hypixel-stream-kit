@@ -455,11 +455,15 @@ public final class StreamKit implements ClientModInitializer {
 		Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw)).scale(side);
 		Vec3 look = shooter.getViewVector(1f);
 		boolean firstPerson = shooter == mc.player && mc.options.getCameraType().isFirstPerson();
-		// in first person the gun is drawn low and right of the view, in third person it sits at the hand
-		Vec3 at = shooter.getEyePosition().add(look.scale(firstPerson ? 0.7 : 0.45)).add(right.scale(0.3))
-				.add(0, firstPerson ? -0.24 : -0.35, 0);
-		Vec3 velocity = right.scale(0.1 + random.nextFloat() * 0.05).add(0, 0.14 + random.nextFloat() * 0.06, 0)
-				.add(look.scale(-0.02)).add(shooter.getDeltaMovement());
+		Vec3 up = right.cross(look).normalize().scale(side);
+		// The gun in hand is drawn over the world, low right of the view, so in first person the case starts just
+		// above its ejection port (about 40 degrees right of the crosshair) and arcs up and out to the right over it.
+		Vec3 at = firstPerson
+				? shooter.getEyePosition().add(look.scale(0.7)).add(right.scale(0.6)).add(up.scale(-0.12))
+				: shooter.getEyePosition().add(look.scale(0.45)).add(right.scale(0.3)).add(0, -0.35, 0);
+		// every case takes nearly the same arc, with only a little scatter
+		Vec3 velocity = right.scale(0.11 + random.nextFloat() * 0.01).add(up.scale(0.16 + random.nextFloat() * 0.016))
+				.add(look.scale(0.02)).add(shooter.getDeltaMovement());
 		casings.eject(kind, at.x, at.y, at.z, velocity.x, velocity.y, velocity.z, shooter.getYRot(), random.nextLong());
 	}
 

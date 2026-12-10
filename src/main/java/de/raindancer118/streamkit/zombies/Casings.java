@@ -98,7 +98,8 @@ public final class Casings {
 			casings.removeFirst();
 		}
 		Random random = new Random(seed);
-		float spin = (25 + random.nextFloat() * 20) * (random.nextBoolean() ? 1 : -1);
+		// the extractor flips every case the same way; only the speed varies a little
+		float spin = 30 + random.nextFloat() * 6;
 		casings.add(new Casing(kind, x, y, z, vx, vy, vz, yaw, spin));
 	}
 
