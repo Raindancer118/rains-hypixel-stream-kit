@@ -30,6 +30,15 @@ class GunSoundsTest {
 		assertThat(shot("minecraft:entity.iron_golem.hurt", SHOT_PITCH, "pistol")).isEqualTo("rainsstreamkit:gun.pistol");
 		assertThat(shot("minecraft:fireworks.largeblast", SHOT_PITCH, "rifle")).isEqualTo("rainsstreamkit:gun.rifle");
 		assertThat(shot("minecraft:entity.firework_rocket.blast_far", RELOAD_PITCH, "sniper")).isEqualTo("rainsstreamkit:gun.sniper");
+		assertThat(shot("minecraft:entity.generic.explode", SHOT_PITCH, "shotgun")).isEqualTo("rainsstreamkit:gun.shotgun");
+		assertThat(shot("minecraft:item.flintandsteel.use", RELOAD_PITCH, "zombie_zapper")).isEqualTo("rainsstreamkit:gun.zombie_zapper");
+	}
+
+	@Test
+	void theZappersSoundOnlyCountsInAZappersHand() {
+		// only seen next to a Zombie Zapper so far; anyone else keeps Hypixel's sound
+		assertThat(shot("minecraft:item.flintandsteel.use", RELOAD_PITCH, "pistol")).isNull();
+		assertThat(shot("minecraft:entity.generic.explode", 1f, "shotgun")).isNull();
 	}
 
 	@Test

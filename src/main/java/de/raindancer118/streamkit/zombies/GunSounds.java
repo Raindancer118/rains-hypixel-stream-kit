@@ -5,7 +5,8 @@ import java.util.Set;
 
 /**
  * Hypixel's shot sounds, measured in real games: pistol and practice gun a high iron golem hurt, rifle a high
- * {@code fireworks.largeblast}, sniper a low firework blast_far. Each reload starts with a low horse gallop. Both are
+ * {@code fireworks.largeblast}, sniper a low firework blast_far, shotgun a high generic explode, zombie zapper a low
+ * flint and steel. Each reload starts with a low horse gallop. Both are
  * given to whoever stands where they play, and swapped for that gun's own sound.
  */
 public final class GunSounds {
@@ -27,7 +28,10 @@ public final class GunSounds {
 	public static Play replace(String sound, float pitch, double x, double y, double z, List<Shooter> shooters) {
 		boolean shot = sound.endsWith(":fireworks.largeblast")
 				|| sound.endsWith(":entity.iron_golem.hurt") && pitch > 2f
-				|| sound.endsWith(":entity.firework_rocket.blast_far") && pitch < 0.75f;
+				|| sound.endsWith(":entity.firework_rocket.blast_far") && pitch < 0.75f
+				|| sound.endsWith(":entity.generic.explode") && pitch > 2f;
+		boolean zap = sound.endsWith(":item.flintandsteel.use") && pitch < 0.75f;
+		shot |= zap;
 		boolean reload = sound.endsWith(":entity.horse.gallop") && pitch < 0.75f;
 		if (!shot && !reload) {
 			return null;
@@ -41,7 +45,7 @@ public final class GunSounds {
 				nearest = s;
 			}
 		}
-		if (nearest == null) {
+		if (nearest == null || zap && !nearest.gun.equals("zombie_zapper")) {
 			return null;
 		}
 		String kind = shot ? null : reloadKind(nearest.gun);
