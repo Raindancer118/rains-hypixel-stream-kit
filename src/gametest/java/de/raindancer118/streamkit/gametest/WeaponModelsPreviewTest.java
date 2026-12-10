@@ -195,6 +195,7 @@ public class WeaponModelsPreviewTest implements FabricClientGameTest {
 	/** Pistol, rifle and shotgun fire with their real Hypixel sounds; each throws one casing that lands on the floor. */
 	private static void casingsFlyAndLand(ClientGameTestContext context, StreamKit mod) {
 		casingLeavesThePistolPort(context, mod);
+		shotgunPumpThrowsTheShell(context, mod);
 		context.runOnClient(client -> {
 			Object[][] shots = {{0, SoundEvents.IRON_GOLEM_HURT}, {1, null}, {2, SoundEvents.GENERIC_EXPLODE.value()}};
 			for (Object[] shot : shots) {
@@ -207,7 +208,7 @@ public class WeaponModelsPreviewTest implements FabricClientGameTest {
 					throw new AssertionError("Shot from slot " + shot[0] + " was not recognised");
 				}
 			}
-			// two sniper shots before, then pistol, rifle and shotgun
+			// two sniper shots, the port and pump checks, then pistol and rifle; the shotgun's shell waits for the pump
 			if (mod.casings().all().size() != 6) {
 				throw new AssertionError("Expected 6 casings, got " + mod.casings().all().size());
 			}
@@ -275,6 +276,41 @@ public class WeaponModelsPreviewTest implements FabricClientGameTest {
 			var casing = mod.casings().all().getLast();
 			if (casing.y <= spawnY[0] + 0.1) {
 				throw new AssertionError("The case does not fly up out of the port: " + (casing.y - spawnY[0]));
+			}
+		});
+	}
+
+	/** The shotgun keeps its shell until the pump is racked back, then throws it from the drawn port. */
+	private static void shotgunPumpThrowsTheShell(ClientGameTestContext context, StreamKit mod) {
+		int[] before = new int[1];
+		context.runOnClient(client -> client.player.getInventory().setSelectedSlot(2));
+		context.waitTicks(10);
+		context.runOnClient(client -> {
+			Identifier fp = de.raindancer118.streamkit.mc.Guns.model(client.player.getMainHandItem(), client.player,
+					net.minecraft.world.item.ItemDisplayContext.FIRST_PERSON_RIGHT_HAND);
+			if (fp == null || !fp.getPath().equals("zombies/shotgun_frame")) {
+				throw new AssertionError("First-person shotgun is " + fp + ", expected the frame without its pump");
+			}
+			before[0] = mod.casings().all().size();
+			Vec3 eye = client.player.getEyePosition();
+			mod.gunSound(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.GENERIC_EXPLODE.value()),
+					SoundSource.MASTER, eye.x, eye.y, eye.z, 1f, 2.4920635f, 0L));
+			if (mod.casings().all().size() != before[0]) {
+				throw new AssertionError("The shell left before the pump was racked");
+			}
+		});
+		context.waitTicks(5);
+		context.takeScreenshot("rsk_shotgun_pump_back");
+		context.waitTicks(2);
+		context.runOnClient(client -> {
+			if (mod.casings().all().size() != before[0] + 1) {
+				throw new AssertionError("Racking the pump did not throw the shell");
+			}
+		});
+		context.waitTicks(5);
+		context.runOnClient(client -> {
+			if (mod.pump().back(client.level.getGameTime(), 0) != 0) {
+				throw new AssertionError("The pump did not come home");
 			}
 		});
 	}

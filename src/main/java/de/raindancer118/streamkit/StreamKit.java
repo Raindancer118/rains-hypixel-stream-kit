@@ -22,6 +22,7 @@ import de.raindancer118.streamkit.mc.Teammates;
 import de.raindancer118.streamkit.zombies.Boards;
 import de.raindancer118.streamkit.zombies.Casings;
 import de.raindancer118.streamkit.zombies.Ports;
+import de.raindancer118.streamkit.zombies.Pump;
 import de.raindancer118.streamkit.zombies.Rockets;
 import de.raindancer118.streamkit.zombies.GunSounds;
 import de.raindancer118.streamkit.zombies.Recoil;
@@ -100,6 +101,7 @@ public final class StreamKit implements ClientModInitializer {
 	private final Reload reload = new Reload();
 	private final Recoil recoil = new Recoil();
 	private final Ports ports = Ports.load();
+	private final Pump pump = new Pump();
 	/** The own gun's ejection port in the hand's view space, as last drawn. */
 	private final Vector3f portView = new Vector3f();
 	private String portGun;
@@ -229,11 +231,17 @@ public final class StreamKit implements ClientModInitializer {
 			SignalRecorder.tick(zombies, mc, player, tick);
 			recoil.tick();
 			if (inZombies) {
+				for (Pump.Shell shell : pump.due(mc.level.getGameTime())) {
+					if (mc.level.getEntity(shell.shooter()) instanceof Player shooter) {
+						eject(mc, shooter, shell.gun());
+					}
+				}
 				casings.tick(CasingRenderer.world(), this::tink);
 				rockets.tick(CasingRenderer.solid());
 			} else {
 				casings.clear();
 				rockets.clear();
+				pump.clear();
 			}
 			if (weaponModels.active()) {
 				ItemStack held = player.getInventory().getSelectedItem();
@@ -446,9 +454,17 @@ public final class StreamKit implements ClientModInitializer {
 		}
 		if (play.self() && play.shot() && weaponModels.active()) {
 			recoil.fire(play.gun());
+			if (Pump.pumped(play.gun())) {
+				pump.fired(mc.level.getGameTime());
+			}
 		}
 		if (GunSounds.ejects(play, config) && mc.level.getEntity(play.shooter()) instanceof Player shooter) {
-			eject(mc, shooter, play.gun());
+			if (Pump.pumped(play.gun())) {
+				// the shell stays in the chamber until the pump is racked
+				pump.racked(shooter.getId(), play.gun(), mc.level.getGameTime());
+			} else {
+				eject(mc, shooter, play.gun());
+			}
 		}
 		if (play.shot() && "rocket_launcher".equals(play.gun()) && mc.level.getEntity(play.shooter()) instanceof Player shooter) {
 			rockets.fired(shooter.getId(), mc.level.getGameTime());
@@ -542,6 +558,10 @@ public final class StreamKit implements ClientModInitializer {
 
 	private boolean gunFeaturesOn() {
 		return weaponModels.active() || config.casings || config.gunSounds || config.reloadSounds;
+	}
+
+	public Pump pump() {
+		return pump;
 	}
 
 	public Ports ports() {

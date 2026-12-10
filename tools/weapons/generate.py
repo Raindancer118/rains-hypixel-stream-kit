@@ -406,6 +406,10 @@ def rifle():
     return g
 
 
+PUMP_PARTS = {"pump", "action bar"} | {f"pump groove {z}" for z in (0.8, 1.8, 2.8, 3.8)}
+MOVING = {"pistol": (SLIDE_PARTS, "slide"), "shotgun": (PUMP_PARTS, "pump")}
+
+
 def shotgun():
     # a pump action: vent rib with a bead, magazine tube under the barrel held by a clamp, grooved wooden pump
     wood, groove = 0x6A4428, 0x4E3220
@@ -801,10 +805,11 @@ def main():
             ports[gun.name] = {"port": [round(v, 3) for v in gun.port],
                                "translation": model["display"]["firstperson_righthand"]["translation"],
                                "scale": model["display"]["firstperson_righthand"]["scale"]}
-        if gun.name == "pistol":
-            # the slide on its own, so it can snap back on a shot and open the chamber
-            for name, keep in (("pistol_frame", False), ("pistol_slide", True)):
-                write(name, dict(model, elements=[e for e in model["elements"] if (e["name"] in SLIDE_PARTS) == keep]))
+        if gun.name in MOVING:
+            # the moving part on its own, so the hand renderer can cycle it: the pistol slide, the shotgun pump
+            parts, moving = MOVING[gun.name]
+            for name, keep in ((gun.name + "_frame", False), (gun.name + "_" + moving, True)):
+                write(name, dict(model, elements=[e for e in model["elements"] if (e["name"] in parts) == keep]))
         if gun.name == "rocket_launcher":
             # the same launcher without its round, and the round alone in the launcher's place for the reload
             for name, keep in (("rocket_launcher_empty", False), ("rocket_launcher_round", True)):

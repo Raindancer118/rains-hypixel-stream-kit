@@ -7,6 +7,7 @@ import de.raindancer118.streamkit.StreamKit;
 import de.raindancer118.streamkit.mc.CasingRenderer;
 import de.raindancer118.streamkit.mc.Guns;
 import de.raindancer118.streamkit.zombies.Ports;
+import de.raindancer118.streamkit.zombies.Pump;
 import de.raindancer118.streamkit.zombies.Reload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
@@ -24,10 +25,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * Draws the own gun's motion: the kick back after a shot, and while it reloads the muzzle dipping and the gun
- * canting inwards, with the magazine knocked home near the end. The pistol's slide is drawn here on its own so it
- * snaps back on a shot, and the ejection port is noted so the case leaves from where the gun is on screen.
+ * canting inwards, with the magazine knocked home near the end. The pistol slide and the shotgun pump are drawn here
+ * on their own so they cycle after a shot, and the ejection port is noted so the case leaves from where the gun is on screen.
  */
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 abstract class FirstPersonHandsAndItemsRendererMixin {
@@ -39,9 +43,9 @@ abstract class FirstPersonHandsAndItemsRendererMixin {
 	@Unique
 	private static ItemStack round;
 	@Unique
-	private static final ItemStackRenderState SLIDE = new ItemStackRenderState();
+	private static final ItemStackRenderState MOVING = new ItemStackRenderState();
 	@Unique
-	private static ItemStack slide;
+	private static final Map<String, ItemStack> MOVING_STACKS = new HashMap<>();
 
 	@Unique
 	private static ItemStack round() {
@@ -64,9 +68,10 @@ abstract class FirstPersonHandsAndItemsRendererMixin {
 		float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 		float side = mc.player != null && mc.player.getMainArm() == HumanoidArm.LEFT ? -1 : 1;
 		if (hand != InteractionHand.MAIN_HAND) {
-			// an off-hand pistol is drawn without its slide as well, so it still needs it, at rest
-			if (Guns.pistol(stack)) {
-				submitSlide(mc, pose, collector, light, -side, 0);
+			// an off-hand gun is drawn without its moving part as well, so it still needs it, at rest
+			String moving = Guns.moving(stack);
+			if (moving != null) {
+				submitMoving(mc, moving, pose, collector, light, -side, 0);
 			}
 			return;
 		}
@@ -105,9 +110,13 @@ abstract class FirstPersonHandsAndItemsRendererMixin {
 			pose.rotateDegrees(Axis.XP, -10 * tilt + 5 * knock);
 		}
 		String gun = Guns.gun(stack);
-		if (Guns.pistol(stack)) {
-			// the slide cycles with every shot, also with the kick turned off
-			submitSlide(mc, pose, collector, light, side, Ports.slideBack(kit.recoil().kick(partial), kit.recoil().strength()));
+		String moving = Guns.moving(stack);
+		if (moving != null) {
+			// slide and pump cycle with every shot, also with the kick turned off
+			float back = Pump.pumped(gun)
+					? Pump.TRAVEL * kit.pump().back(mc.level.getGameTime(), partial)
+					: Ports.slideBack(kit.recoil().kick(partial), kit.recoil().strength());
+			submitMoving(mc, moving, pose, collector, light, side, back);
 		}
 		float[] port = kit.ports().inHand(gun, side < 0);
 		if (port != null) {
@@ -118,16 +127,15 @@ abstract class FirstPersonHandsAndItemsRendererMixin {
 	}
 
 	@Unique
-	private static void submitSlide(Minecraft mc, PoseStack pose, SubmitNodeCollector collector, int light, float side, float back) {
-		if (slide == null) {
-			slide = CasingRenderer.model("zombies/pistol_slide");
-		}
+	private static void submitMoving(Minecraft mc, String model, PoseStack pose, SubmitNodeCollector collector, int light,
+			float side, float back) {
+		ItemStack part = MOVING_STACKS.computeIfAbsent(model, CasingRenderer::model);
 		ItemDisplayContext context = side > 0 ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
-		mc.getItemModelResolver().updateForTopItem(SLIDE, slide, context, mc.level, mc.player, 0);
+		mc.getItemModelResolver().updateForTopItem(MOVING, part, context, mc.level, mc.player, 0);
 		pose.pushPose();
 		// +z is towards the camera, which is back along the barrel
 		pose.translate(0, 0, back);
-		SLIDE.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, 0);
+		MOVING.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, 0);
 		pose.popPose();
 	}
 }

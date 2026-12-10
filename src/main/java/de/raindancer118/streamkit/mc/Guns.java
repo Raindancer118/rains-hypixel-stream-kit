@@ -20,8 +20,11 @@ public final class Guns {
 
 	private static final String ROCKET_LAUNCHER = "rocket_launcher";
 	private static final Identifier EMPTY_LAUNCHER = Identifier.parse("rainsstreamkit:zombies/rocket_launcher_empty");
-	private static final String PISTOL = "pistol";
-	private static final Identifier PISTOL_FRAME = Identifier.parse("rainsstreamkit:zombies/pistol_frame");
+	/** Guns whose moving part the hand renderer draws on its own: the gun mapped to that part's model. */
+	private static final Map<String, String> MOVING = Map.of("pistol", "zombies/pistol_slide", "shotgun", "zombies/shotgun_pump");
+	private static final Map<String, Identifier> FRAMES = Map.of(
+			"pistol", Identifier.parse("rainsstreamkit:zombies/pistol_frame"),
+			"shotgun", Identifier.parse("rainsstreamkit:zombies/shotgun_frame"));
 
 	private Guns() {
 	}
@@ -37,13 +40,13 @@ public final class Guns {
 	}
 
 	/**
-	 * Like {@link #model(ItemStack)}, but a Rocket Launcher whose rocket has left shows its empty tube, and a pistol
-	 * in first person is drawn without its slide, which the hand renderer adds so it can snap back.
+	 * Like {@link #model(ItemStack)}, but a Rocket Launcher whose rocket has left shows its empty tube, and in first
+	 * person the pistol and the shotgun are drawn without slide and pump, which the hand renderer adds so they move.
 	 */
 	public static Identifier model(ItemStack stack, ItemOwner owner, ItemDisplayContext context) {
 		Identifier model = model(stack);
-		if (model != null && context.firstPerson() && PISTOL.equals(gun(stack))) {
-			return PISTOL_FRAME;
+		if (model != null && context.firstPerson() && FRAMES.containsKey(gun(stack))) {
+			return FRAMES.get(gun(stack));
 		}
 		LivingEntity holder = owner == null ? null : owner.asLivingEntity();
 		if (model == null || holder == null || !ROCKET_LAUNCHER.equals(gun(stack))) {
@@ -57,8 +60,9 @@ public final class Guns {
 		return StreamKit.get().rockets().loaded(holder.getId(), stack.getDamageValue(), holder.level().getGameTime());
 	}
 
-	public static boolean pistol(ItemStack stack) {
-		return model(stack) != null && PISTOL.equals(gun(stack));
+	/** The model of the part that moves on its own in first person, like the pistol slide, or null. */
+	public static String moving(ItemStack stack) {
+		return model(stack) == null ? null : MOVING.get(gun(stack));
 	}
 
 	public static boolean rocketLauncher(ItemStack stack) {
