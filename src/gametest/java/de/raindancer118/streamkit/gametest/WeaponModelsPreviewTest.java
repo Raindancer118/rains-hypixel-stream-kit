@@ -103,7 +103,8 @@ public class WeaponModelsPreviewTest implements FabricClientGameTest {
 	/** Hypixel's shared shot sound at the own eyes: replaced by the sniper's own sound, and the sniper kicks back. */
 	private static void shotSoundKicksTheGun(ClientGameTestContext context, StreamKit mod) {
 		context.runOnClient(client -> {
-			for (String event : Stream.concat(GunSounds.SHOT_EVENTS.stream(), GunSounds.RELOAD_EVENTS.stream()).toList()) {
+			for (String event : Stream.of(GunSounds.SHOT_EVENTS.stream(), GunSounds.RELOAD_EVENTS.stream(),
+					Stream.of("casing.brass", "casing.shell")).flatMap(e -> e).toList()) {
 				if (client.getSoundManager().getSoundEvent(Identifier.fromNamespaceAndPath("rainsstreamkit", event)) == null) {
 					throw new AssertionError("Sound not registered: " + event);
 				}
@@ -135,7 +136,46 @@ public class WeaponModelsPreviewTest implements FabricClientGameTest {
 		// a frozen test frame has no partial tick: one tick in, the kick is at its peak
 		context.waitTick();
 		context.takeScreenshot("rsk_gun_recoil");
+		casingsFlyAndLand(context, mod);
 		context.runOnClient(client -> mod.location(null, null, null, null));
 		context.waitTicks(10);
+	}
+
+	/** Pistol, rifle and shotgun fire with their real Hypixel sounds; each throws one casing that lands on the floor. */
+	private static void casingsFlyAndLand(ClientGameTestContext context, StreamKit mod) {
+		context.runOnClient(client -> {
+			Object[][] shots = {{0, SoundEvents.IRON_GOLEM_HURT}, {1, null}, {2, SoundEvents.GENERIC_EXPLODE.value()}};
+			for (Object[] shot : shots) {
+				client.player.getInventory().setSelectedSlot((Integer) shot[0]);
+				Vec3 eye = client.player.getEyePosition();
+				Holder<SoundEvent> sound = shot[1] == null
+						? Holder.direct(SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("fireworks.largeblast")))
+						: BuiltInRegistries.SOUND_EVENT.wrapAsHolder((SoundEvent) shot[1]);
+				if (!mod.gunSound(new ClientboundSoundPacket(sound, SoundSource.MASTER, eye.x, eye.y, eye.z, 1f, 2.4920635f, 0L))) {
+					throw new AssertionError("Shot from slot " + shot[0] + " was not recognised");
+				}
+			}
+			// two sniper shots before, then pistol, rifle and shotgun
+			if (mod.casings().all().size() != 5) {
+				throw new AssertionError("Expected 5 casings, got " + mod.casings().all().size());
+			}
+			client.player.getInventory().setSelectedSlot(2);
+		});
+		context.waitTicks(2);
+		context.takeScreenshot("rsk_casing_flying");
+		context.waitTicks(40);
+		context.runOnClient(client -> {
+			if (!mod.casings().all().stream().allMatch(c -> c.resting())) {
+				throw new AssertionError("Casings did not come to rest on the floor");
+			}
+			client.player.setXRot(65);
+			client.player.setYRot(client.player.getYRot() + 50);
+		});
+		context.waitTicks(2);
+		context.takeScreenshot("rsk_casing_floor");
+		context.runOnClient(client -> {
+			client.player.setXRot(0);
+			client.player.setYRot(client.player.getYRot() - 50);
+		});
 	}
 }

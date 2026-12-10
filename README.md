@@ -32,7 +32,9 @@ fits the area you have walked. Maps are kept in `rainsstreamkit/maps/`. Scroll t
 In a Zombies game every gun is drawn as its own 3D model instead of the hoe, shovel or shears Hypixel
 hands out: Pistol, Rifle, Shotgun, Double Barrel, Sniper, Rocket Launcher, Flamethrower, Blow Dart,
 Zombie Soaker, Zombie Zapper, Elder Gun, Gold Digger and Rainbow Rifle. Players aim them where they look,
-yours kicks back on every shot and tilts over while it reloads. Turn it off under Settings, HUD, "3D guns".
+yours kicks back on every shot and tilts over while it reloads. Pistol, Rifle, Sniper, Shotgun and Double Barrel
+throw a spent casing out of the right side with every shot, which tumbles, clinks on the floor and lies there for a
+few seconds. Turn it all off under Settings, HUD, "3D guns".
 
 Hypixel plays the same blast for every gun. With "Gun sounds" on, each shot and reload sounds like the gun
 that made it, also for teammates. The Rocket Launcher keeps Hypixel's own reload sound. The sounds are CC0 recordings from freesound.org, credited in

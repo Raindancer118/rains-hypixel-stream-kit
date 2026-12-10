@@ -23,3 +23,7 @@ Reloads
 - Sniper: "S25-15 Cocking bolt-action rifle; indoors.wav" by craigsmith (https://freesound.org/people/craigsmith/sounds/675628), CC0 1.0
 - Shells: "Shotgun Rack Sample.wav" by Krovi (https://freesound.org/people/Krovi/sounds/613801), CC0 1.0
 - Click: "Reload / Switch sound" by baal125_3 (https://freesound.org/people/baal125_3/sounds/658531), CC0 1.0
+
+Casings
+- Brass: "Brass bullet shell casing drop onto concrete, multiple takes" by Eipeiknip (https://freesound.org/people/Eipeiknip/sounds/210102), CC0 1.0
+- Shotgun shells: "Shotgun shell ejection.aif" by JohnDelayniKIng (https://freesound.org/people/JohnDelayniKIng/sounds/147261), CC0 1.0

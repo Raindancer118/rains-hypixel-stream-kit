@@ -10,6 +10,7 @@ import de.raindancer118.streamkit.core.StateHub;
 import de.raindancer118.streamkit.core.Text;
 import de.raindancer118.streamkit.core.obs.ObsClient;
 import de.raindancer118.streamkit.mc.BlockTextures;
+import de.raindancer118.streamkit.mc.CasingRenderer;
 import de.raindancer118.streamkit.mc.Commands;
 import de.raindancer118.streamkit.mc.Guns;
 import de.raindancer118.streamkit.mc.MapScanner;
@@ -19,6 +20,7 @@ import de.raindancer118.streamkit.mc.StatsScreen;
 import de.raindancer118.streamkit.mc.StreamKitHud;
 import de.raindancer118.streamkit.mc.Teammates;
 import de.raindancer118.streamkit.zombies.Boards;
+import de.raindancer118.streamkit.zombies.Casings;
 import de.raindancer118.streamkit.zombies.GunSounds;
 import de.raindancer118.streamkit.zombies.Recoil;
 import de.raindancer118.streamkit.zombies.Reload;
@@ -35,6 +37,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.hypixel.data.type.ServerType;
 import net.hypixel.modapi.HypixelModAPI;
@@ -53,6 +56,8 @@ import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -89,6 +94,8 @@ public final class StreamKit implements ClientModInitializer {
 	private final WeaponModels weaponModels = new WeaponModels();
 	private final Reload reload = new Reload();
 	private final Recoil recoil = new Recoil();
+	private final Casings casings = new Casings();
+	private final CasingRenderer casingRenderer = new CasingRenderer();
 	private volatile boolean inZombies;
 	private final MapScanner mapScanner = new MapScanner();
 	private final BlockTextures blockTextures = new BlockTextures();
@@ -149,6 +156,7 @@ public final class StreamKit implements ClientModInitializer {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> mc.execute(() -> location(null, null, null, null)));
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> shutdown());
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> Commands.register(dispatcher, this));
+		LevelRenderEvents.COLLECT_SUBMITS.register(context -> casingRenderer.submit(context, casings));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "hud"), new StreamKitHud(this));
 
 		HypixelModAPI api = HypixelModAPI.getInstance();
@@ -206,6 +214,11 @@ public final class StreamKit implements ClientModInitializer {
 			}
 			SignalRecorder.tick(zombies, mc, player, tick);
 			recoil.tick();
+			if (inZombies) {
+				casings.tick(CasingRenderer.world(), this::tink);
+			} else {
+				casings.clear();
+			}
 			if (weaponModels.active()) {
 				ItemStack held = player.getInventory().getSelectedItem();
 				reload.tick(player.getInventory().getSelectedSlot(), held.getDamageValue(), held.getMaxDamage());
@@ -408,7 +421,7 @@ public final class StreamKit implements ClientModInitializer {
 			String gun = Guns.gun(p.getMainHandItem());
 			if (gun != null) {
 				Vec3 eye = p.getEyePosition();
-				shooters.add(new GunSounds.Shooter(gun, eye.x, eye.y, eye.z, p == mc.player));
+				shooters.add(new GunSounds.Shooter(gun, eye.x, eye.y, eye.z, p == mc.player, p.getId()));
 			}
 		}
 		GunSounds.Play play = GunSounds.replace(sound, packet.getPitch(), packet.getX(), packet.getY(), packet.getZ(), shooters);
@@ -418,6 +431,9 @@ public final class StreamKit implements ClientModInitializer {
 		if (play.self() && play.shot() && weaponModels.active()) {
 			recoil.fire(play.gun());
 		}
+		if (play.shot() && weaponModels.active() && mc.level.getEntity(play.shooter()) instanceof Player shooter) {
+			eject(mc, shooter, play.gun());
+		}
 		if (!config.gunSounds) {
 			return false;
 		}
@@ -425,6 +441,41 @@ public final class StreamKit implements ClientModInitializer {
 		mc.getSoundManager().play(new SimpleSoundInstance(SoundEvent.createVariableRangeEvent(Identifier.parse(play.event())),
 				SoundSource.PLAYERS, play.self() ? 0.8f : 1f, pitch, mc.level.getRandom(), packet.getX(), packet.getY(), packet.getZ()));
 		return true;
+	}
+
+	/** Throws a spent case out of the right of the gun, where its ejection port is. */
+	private void eject(Minecraft mc, Player shooter, String gun) {
+		Casings.Kind kind = Casings.kind(gun);
+		if (kind == null) {
+			return;
+		}
+		RandomSource random = mc.level.getRandom();
+		double yaw = Math.toRadians(shooter.getYRot());
+		double side = shooter.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
+		Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw)).scale(side);
+		Vec3 look = shooter.getViewVector(1f);
+		boolean firstPerson = shooter == mc.player && mc.options.getCameraType().isFirstPerson();
+		// in first person the gun is drawn low and right of the view, in third person it sits at the hand
+		Vec3 at = shooter.getEyePosition().add(look.scale(firstPerson ? 0.7 : 0.45)).add(right.scale(0.3))
+				.add(0, firstPerson ? -0.24 : -0.35, 0);
+		Vec3 velocity = right.scale(0.1 + random.nextFloat() * 0.05).add(0, 0.14 + random.nextFloat() * 0.06, 0)
+				.add(look.scale(-0.02)).add(shooter.getDeltaMovement());
+		casings.eject(kind, at.x, at.y, at.z, velocity.x, velocity.y, velocity.z, shooter.getYRot(), random.nextLong());
+	}
+
+	private void tink(Casings.Kind kind, double x, double y, double z, float strength) {
+		Minecraft mc = Minecraft.getInstance();
+		if (!config.gunSounds) {
+			return;
+		}
+		float pitch = kind.pitch * (0.92f + mc.level.getRandom().nextFloat() * 0.16f);
+		mc.getSoundManager().play(new SimpleSoundInstance(
+				SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(MOD_ID, "casing." + kind.sound)),
+				SoundSource.PLAYERS, 0.25f + 0.35f * strength, pitch, mc.level.getRandom(), x, y, z));
+	}
+
+	public Casings casings() {
+		return casings;
 	}
 
 	public Reload reload() {

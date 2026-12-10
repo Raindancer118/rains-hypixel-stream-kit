@@ -17,9 +17,18 @@ public final class GunSounds {
 	/** Sounds play at the shooter's eyes; anyone further than this away did not fire it. */
 	private static final double REACH = 4;
 
-	public record Shooter(String gun, double x, double y, double z, boolean self) {}
+	/** {@code id} is the shooter's entity id, so the caller can find who fired; -1 when it does not matter. */
+	public record Shooter(String gun, double x, double y, double z, boolean self, int id) {
+		public Shooter(String gun, double x, double y, double z, boolean self) {
+			this(gun, x, y, z, self, -1);
+		}
+	}
 
-	public record Play(String event, String gun, boolean self, boolean shot) {}
+	public record Play(String event, String gun, boolean self, boolean shot, int shooter) {
+		public Play(String event, String gun, boolean self, boolean shot) {
+			this(event, gun, self, shot, -1);
+		}
+	}
 
 	private GunSounds() {
 	}
@@ -53,7 +62,7 @@ public final class GunSounds {
 			return null;
 		}
 		String event = shot ? "gun." + nearest.gun : "reload." + kind;
-		return new Play("rainsstreamkit:" + event, nearest.gun, nearest.self, shot);
+		return new Play("rainsstreamkit:" + event, nearest.gun, nearest.self, shot, nearest.id);
 	}
 
 	private static String reloadKind(String gun) {

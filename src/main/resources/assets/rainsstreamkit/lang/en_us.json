@@ -3,5 +3,6 @@
 	"key.rainsstreamkit.clip": "Save a clip",
 	"key.rainsstreamkit.open": "Open stats",
 	"subtitles.rainsstreamkit.gun": "Gun fires",
-	"subtitles.rainsstreamkit.reload": "Gun reloads"
+	"subtitles.rainsstreamkit.reload": "Gun reloads",
+	"subtitles.rainsstreamkit.casing": "Casing clinks"
 }

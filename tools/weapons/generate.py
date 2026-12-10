@@ -159,7 +159,55 @@ def paint_gold(base, w, h, rnd):
     return img
 
 
+def paint_brass(base, w, h, rnd):
+    img = [[shade(base, 0.97 + 0.05 * rnd.random()) for _ in range(w)] for _ in range(h)]
+    # a polished band catches the light along the case
+    for y in range(h):
+        for x in range(w):
+            t = (x if w >= h else y) / max(1, (w if w >= h else h) - 1)
+            img[y][x] = shade(img[y][x], 1.0 + 0.18 * math.exp(-((t - 0.35) ** 2) / 0.02))
+    return img
+
+
+def paint_primer(base, w, h, rnd):
+    img = [[shade(base, 0.95 + 0.1 * rnd.random()) for _ in range(w)] for _ in range(h)]
+    cx, cy, r = (w - 1) / 2, (h - 1) / 2, min(w, h) / 2
+    for y in range(h):
+        for x in range(w):
+            d = math.hypot(x - cx, y - cy) / r
+            if d < 0.45:
+                img[y][x] = shade(rgb(0xB87333), 1.05 - 0.2 * d)
+            elif d < 0.6:
+                img[y][x] = shade(base, 0.55)
+    return img
+
+
+def paint_hull(base, w, h, rnd):
+    img = paint_paint(base, w, h, rnd)
+    # faint ribs along a plastic shotgun hull
+    along_x = w >= h
+    for y in range(h):
+        for x in range(w):
+            a = y if along_x else x
+            if a % 3 == 0:
+                img[y][x] = shade(img[y][x], 0.9)
+    return img
+
+
+def paint_crimp(base, w, h, rnd):
+    img = [[shade(base, 0.8) for _ in range(w)] for _ in range(h)]
+    cx, cy = (w - 1) / 2, (h - 1) / 2
+    for y in range(h):
+        for x in range(w):
+            ang = math.atan2(y - cy, x - cx)
+            if math.cos(ang * 6) > 0.6:
+                img[y][x] = shade(base, 0.55)
+    img[int(cy)][int(cx)] = shade(base, 0.4)
+    return img
+
+
 PAINTERS = {
+    "brass": paint_brass, "primer": paint_primer, "hull": paint_hull, "crimp": paint_crimp,
     "metal": paint_metal, "paint": paint_paint, "wood": paint_wood, "grip": paint_grip, "glow": paint_glow,
     "lens": paint_lens, "rubber": paint_rubber, "vents": paint_vents, "prismarine": paint_prismarine,
     "bamboo": paint_bamboo, "gold": paint_gold,
@@ -499,6 +547,64 @@ def rainbow_rifle():
     return g
 
 
+class Casing(Gun):
+    """A spent case, lying along z with the mouth north. Drawn by the mod itself, so no hand transforms."""
+
+    def section(self, z1, z2, d, material, colour, name):
+        lo, hi = 8 - d / 2, 8 + d / 2
+        self.box((lo, lo, z1), (hi, hi, z2), material, colour, name=name)
+        return self
+
+    def anchor(self):
+        pass
+
+    def display(self):
+        return {"fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]}}
+
+
+BRASS, HULL = 0xE0B54E, 0xB3261E
+
+
+def case_body(c, length, d, neck_d, neck_len):
+    z0 = 8 - length / 2
+    c.section(z0 + length - 0.35, z0 + length, d + 0.15, "brass", BRASS, "rim")
+    c.section(z0 + length - 0.6, z0 + length - 0.35, d - 0.12, "brass", 0xB08A38, "groove")
+    body_end = z0 + neck_len + (0.6 if neck_len else 0)
+    c.section(body_end, z0 + length - 0.6, d, "brass", BRASS, "case")
+    if neck_len:
+        c.section(z0 + neck_len, body_end, (d + neck_d) / 2, "brass", BRASS, "shoulder")
+        c.section(z0, z0 + neck_len, neck_d, "brass", BRASS, "neck")
+    c.box((8 - 0.35, 8 - 0.35, z0 + length - 0.01), (8 + 0.35, 8 + 0.35, z0 + length + 0.02), "primer", BRASS, name="primer")
+    mouth = (neck_d if neck_len else d) * 0.62
+    c.box((8 - mouth / 2, 8 - mouth / 2, z0 - 0.02), (8 + mouth / 2, 8 + mouth / 2, z0 + 0.2), "metal", 0x1A1410, name="mouth")
+    return c
+
+
+def casing_pistol():
+    return case_body(Casing("casing_pistol", "Pistol casing"), 3.2, 1.6, 0, 0)
+
+
+def casing_rifle():
+    return case_body(Casing("casing_rifle", "Rifle casing"), 5.0, 1.5, 0.95, 1.4)
+
+
+def casing_sniper():
+    return case_body(Casing("casing_sniper", "Sniper casing"), 7.0, 2.0, 1.25, 1.9)
+
+
+def shell_shotgun():
+    c = Casing("shell_shotgun", "Shotgun shell")
+    z0, length, d = 8 - 3.2, 6.4, 2.4
+    c.section(z0 + length - 0.35, z0 + length, d + 0.25, "brass", BRASS, "rim")
+    c.section(z0 + length - 1.8, z0 + length - 0.35, d + 0.08, "brass", BRASS, "head")
+    c.section(z0, z0 + length - 1.8, d, "hull", HULL, "hull")
+    c.box((8 - 0.9, 8 - 0.9, z0 - 0.02), (8 + 0.9, 8 + 0.9, z0 + 0.1), "crimp", HULL, name="crimp")
+    c.box((8 - 0.45, 8 - 0.45, z0 + length - 0.01), (8 + 0.45, 8 + 0.45, z0 + length + 0.02), "primer", BRASS, name="primer")
+    return c
+
+
+CASINGS = [casing_pistol(), casing_rifle(), casing_sniper(), shell_shotgun()]
+
 GUNS = [pistol(), rifle(), shotgun(), double_barrel(), sniper(), rocket_launcher(), flamethrower(), blow_dart(),
         zombie_soaker(), zombie_zapper(), elder_gun(), gold_digger(), rainbow_rifle()]
 
@@ -518,7 +624,7 @@ def write_png(path, rows):
 def main():
     for sub in ("items/zombies", "models/item/zombies", "textures/item/zombies"):
         os.makedirs(os.path.join(ROOT, sub), exist_ok=True)
-    for gun in GUNS:
+    for gun in GUNS + CASINGS:
         model, rows, size = gun.build()
         with open(os.path.join(ROOT, "models/item/zombies", gun.name + ".json"), "w") as f:
             json.dump(model, f, indent=1)

@@ -161,5 +161,47 @@
         "attenuation_distance": 12
       }
     ]
+  },
+  "casing.brass": {
+    "subtitle": "subtitles.rainsstreamkit.casing",
+    "sounds": [
+      {
+        "name": "rainsstreamkit:zombies/casing_brass_1",
+        "attenuation_distance": 10
+      },
+      {
+        "name": "rainsstreamkit:zombies/casing_brass_2",
+        "attenuation_distance": 10
+      },
+      {
+        "name": "rainsstreamkit:zombies/casing_brass_3",
+        "attenuation_distance": 10
+      },
+      {
+        "name": "rainsstreamkit:zombies/casing_brass_4",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "casing.shell": {
+    "subtitle": "subtitles.rainsstreamkit.casing",
+    "sounds": [
+      {
+        "name": "rainsstreamkit:zombies/casing_shell_1",
+        "attenuation_distance": 10
+      },
+      {
+        "name": "rainsstreamkit:zombies/casing_shell_2",
+        "attenuation_distance": 10
+      },
+      {
+        "name": "rainsstreamkit:zombies/casing_shell_3",
+        "attenuation_distance": 10
+      },
+      {
+        "name": "rainsstreamkit:zombies/casing_shell_4",
+        "attenuation_distance": 10
+      }
+    ]
   }
 }
