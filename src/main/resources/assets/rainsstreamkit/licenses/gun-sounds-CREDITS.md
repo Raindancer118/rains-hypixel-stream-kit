@@ -14,6 +14,7 @@ Shots
 - Elder Gun: "Magic Spell 09.wav" by MATRIXXX_ (https://freesound.org/people/MATRIXXX_/sounds/523204), CC0 1.0
 - Gold Digger: "Laser Zap Low.wav" by Lynx_5969 (https://freesound.org/people/Lynx_5969/sounds/418223), CC0 1.0
 - Rainbow Rifle: "Magic Spell 05.wav" by MATRIXXX_ (https://freesound.org/people/MATRIXXX_/sounds/495453), CC0 1.0
+- Shotgun pump: "Rem 870 Pump 2.mp3" by Pjkasinski3 (https://freesound.org/people/Pjkasinski3/sounds/171619), CC0 1.0
 
 Reloads
 - Magazine: "Pistol (magazine reload only)" by bolkmar (https://freesound.org/people/bolkmar/sounds/455921), CC0 1.0

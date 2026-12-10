@@ -9,8 +9,11 @@ import java.util.List;
  * Shells wait in the chamber until then, for every shooter; the motion is only drawn for the own gun.
  */
 public final class Pump {
-	/** Ticks after the shot: the pump starts back, is fully back and throws the shell, and is home again. */
-	static final int START = 3, EJECT = 6, HOME = 9;
+	/**
+	 * Ticks after the shot: the pump starts back with the rack sound, hits the rear stop and throws the shell, and
+	 * hits the front stop. Matched to the stops in the 870 recording.
+	 */
+	public static final int START = 4, EJECT = 7, HOME = 11;
 	/** How far the pump runs back, in hand units: 2 model units at the first-person scale of 0.7. */
 	public static final float TRAVEL = 2f / 16 * 0.7f;
 
@@ -18,6 +21,7 @@ public final class Pump {
 	}
 
 	private final List<Shell> chambered = new ArrayList<>();
+	private final List<Shell> racking = new ArrayList<>();
 	private long firedAt = Long.MIN_VALUE / 2;
 
 	public static boolean pumped(String gun) {
@@ -39,15 +43,32 @@ public final class Pump {
 		return x * x * (3 - 2 * x);
 	}
 
-	/** A shot whose shell stays in the chamber until the pump is racked. */
-	public void racked(int shooter, String gun, long gameTime) {
-		chambered.add(new Shell(shooter, gun, gameTime + EJECT));
+	/**
+	 * A shot that will be racked: with {@code shell} its case stays in the chamber until the pump is back, with
+	 * {@code sound} the rack is heard.
+	 */
+	public void racked(int shooter, String gun, long gameTime, boolean shell, boolean sound) {
+		if (shell) {
+			chambered.add(new Shell(shooter, gun, gameTime + EJECT));
+		}
+		if (sound) {
+			racking.add(new Shell(shooter, gun, gameTime + START));
+		}
 	}
 
 	/** The shells thrown out by now, each only once. */
 	public List<Shell> due(long gameTime) {
+		return take(chambered, gameTime);
+	}
+
+	/** The pumps that start back by now, to be heard, each only once. */
+	public List<Shell> starting(long gameTime) {
+		return take(racking, gameTime);
+	}
+
+	private static List<Shell> take(List<Shell> from, long gameTime) {
 		List<Shell> out = new ArrayList<>();
-		for (Iterator<Shell> it = chambered.iterator(); it.hasNext(); ) {
+		for (Iterator<Shell> it = from.iterator(); it.hasNext(); ) {
 			Shell shell = it.next();
 			if (shell.due() <= gameTime) {
 				out.add(shell);
@@ -59,6 +80,7 @@ public final class Pump {
 
 	public void clear() {
 		chambered.clear();
+		racking.clear();
 		firedAt = Long.MIN_VALUE / 2;
 	}
 }

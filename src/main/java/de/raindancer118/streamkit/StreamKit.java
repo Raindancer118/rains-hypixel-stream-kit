@@ -231,6 +231,11 @@ public final class StreamKit implements ClientModInitializer {
 			SignalRecorder.tick(zombies, mc, player, tick);
 			recoil.tick();
 			if (inZombies) {
+				for (Pump.Shell rack : pump.starting(mc.level.getGameTime())) {
+					if (mc.level.getEntity(rack.shooter()) instanceof Player shooter) {
+						rackSound(mc, shooter);
+					}
+				}
 				for (Pump.Shell shell : pump.due(mc.level.getGameTime())) {
 					if (mc.level.getEntity(shell.shooter()) instanceof Player shooter) {
 						eject(mc, shooter, shell.gun());
@@ -458,13 +463,12 @@ public final class StreamKit implements ClientModInitializer {
 				pump.fired(mc.level.getGameTime());
 			}
 		}
-		if (GunSounds.ejects(play, config) && mc.level.getEntity(play.shooter()) instanceof Player shooter) {
-			if (Pump.pumped(play.gun())) {
-				// the shell stays in the chamber until the pump is racked
-				pump.racked(shooter.getId(), play.gun(), mc.level.getGameTime());
-			} else {
-				eject(mc, shooter, play.gun());
-			}
+		if (play.shot() && Pump.pumped(play.gun())) {
+			// the shell stays in the chamber until the pump is racked
+			pump.racked(play.shooter(), play.gun(), mc.level.getGameTime(), GunSounds.ejects(play, config),
+					GunSounds.swaps(play, config));
+		} else if (GunSounds.ejects(play, config) && mc.level.getEntity(play.shooter()) instanceof Player shooter) {
+			eject(mc, shooter, play.gun());
 		}
 		if (play.shot() && "rocket_launcher".equals(play.gun()) && mc.level.getEntity(play.shooter()) instanceof Player shooter) {
 			rockets.fired(shooter.getId(), mc.level.getGameTime());
@@ -554,6 +558,14 @@ public final class StreamKit implements ClientModInitializer {
 		mc.getSoundManager().play(new SimpleSoundInstance(
 				SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(MOD_ID, "casing." + kind.sound)),
 				SoundSource.PLAYERS, (0.25f + 0.35f * strength) * config.casingVolume / 100f, pitch, mc.level.getRandom(), x, y, z));
+	}
+
+	private void rackSound(Minecraft mc, Player shooter) {
+		float volume = (shooter == mc.player ? 0.8f : 1f) * 0.7f * config.gunVolume / 100f;
+		Vec3 at = shooter.getEyePosition();
+		mc.getSoundManager().play(new SimpleSoundInstance(
+				SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(MOD_ID, GunSounds.PUMP_EVENT)),
+				SoundSource.PLAYERS, volume, 0.97f + mc.level.getRandom().nextFloat() * 0.06f, mc.level.getRandom(), at.x, at.y, at.z));
 	}
 
 	private boolean gunFeaturesOn() {

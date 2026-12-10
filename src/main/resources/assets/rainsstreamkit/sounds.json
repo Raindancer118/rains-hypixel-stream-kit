@@ -126,6 +126,15 @@
       }
     ]
   },
+  "gun.shotgun_pump": {
+    "subtitle": "subtitles.rainsstreamkit.gun",
+    "sounds": [
+      {
+        "name": "rainsstreamkit:zombies/shotgun_pump",
+        "attenuation_distance": 16
+      }
+    ]
+  },
   "reload.shells": {
     "subtitle": "subtitles.rainsstreamkit.reload",
     "sounds": [

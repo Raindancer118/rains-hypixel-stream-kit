@@ -109,7 +109,7 @@ public class WeaponModelsPreviewTest implements FabricClientGameTest {
 	private static void shotSoundKicksTheGun(ClientGameTestContext context, StreamKit mod) {
 		context.runOnClient(client -> {
 			for (String event : Stream.of(GunSounds.SHOT_EVENTS.stream(), GunSounds.RELOAD_EVENTS.stream(),
-					Stream.of("casing.brass", "casing.shell")).flatMap(e -> e).toList()) {
+					Stream.of("casing.brass", "casing.shell", GunSounds.PUMP_EVENT)).flatMap(e -> e).toList()) {
 				if (client.getSoundManager().getSoundEvent(Identifier.fromNamespaceAndPath("rainsstreamkit", event)) == null) {
 					throw new AssertionError("Sound not registered: " + event);
 				}
@@ -299,7 +299,7 @@ public class WeaponModelsPreviewTest implements FabricClientGameTest {
 				throw new AssertionError("The shell left before the pump was racked");
 			}
 		});
-		context.waitTicks(5);
+		context.waitTicks(de.raindancer118.streamkit.zombies.Pump.EJECT - 1);
 		context.takeScreenshot("rsk_shotgun_pump_back");
 		context.waitTicks(2);
 		context.runOnClient(client -> {
@@ -307,7 +307,7 @@ public class WeaponModelsPreviewTest implements FabricClientGameTest {
 				throw new AssertionError("Racking the pump did not throw the shell");
 			}
 		});
-		context.waitTicks(5);
+		context.waitTicks(de.raindancer118.streamkit.zombies.Pump.HOME - de.raindancer118.streamkit.zombies.Pump.EJECT);
 		context.runOnClient(client -> {
 			if (mod.pump().back(client.level.getGameTime(), 0) != 0) {
 				throw new AssertionError("The pump did not come home");

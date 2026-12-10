@@ -13,6 +13,8 @@ public final class GunSounds {
 	public static final Set<String> SHOT_EVENTS = Set.of("gun.pistol", "gun.rifle", "gun.sniper", "gun.shotgun",
 			"gun.double_barrel", "gun.rocket_launcher", "gun.flamethrower", "gun.zombie_soaker", "gun.zombie_zapper",
 			"gun.elder_gun", "gun.gold_digger", "gun.rainbow_rifle", "gun.blow_dart");
+	/** The shotgun's pump being racked after a shot. */
+	public static final String PUMP_EVENT = "gun.shotgun_pump";
 	public static final Set<String> RELOAD_EVENTS = Set.of("reload.mag", "reload.rifle", "reload.bolt", "reload.shells", "reload.click");
 	/** Sounds play at the shooter's eyes; anyone further than this away did not fire it. */
 	private static final double REACH = 4;
