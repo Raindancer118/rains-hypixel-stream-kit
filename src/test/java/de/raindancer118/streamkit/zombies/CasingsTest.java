@@ -41,6 +41,18 @@ class CasingsTest {
 	}
 
 	@Test
+	void aBiggerCasingRestsHigherOnTheFloor() {
+		Casings casings = new Casings();
+		casings.eject(Casings.Kind.SHELL, 0, 65, 0, 0, 0, 0, 0f, 2, 2f);
+		for (int t = 0; t < 60; t++) {
+			casings.tick(FLOOR, Casings.Sink.NONE);
+		}
+		Casings.Casing c = casings.all().getFirst();
+		assertThat(c.scale).isEqualTo(2f);
+		assertThat(c.y).isCloseTo(64 + 2 * Casings.Kind.SHELL.halfThickness, within(0.001));
+	}
+
+	@Test
 	void aRestingCasingLiesFlat() {
 		Casings casings = new Casings();
 		casings.eject(Casings.Kind.PISTOL, 0, 65, 0, 0.1, 0.1, 0, 0f, 3);

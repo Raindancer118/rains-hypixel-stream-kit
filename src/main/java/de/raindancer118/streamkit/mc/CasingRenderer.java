@@ -50,7 +50,8 @@ public final class CasingRenderer {
 			// the case lies along the barrel it came out of and turns end over end
 			pose.rotateDegrees(Axis.YP, -c.yaw);
 			pose.rotateDegrees(Axis.XP, Mth.lerp(partial, c.tumbleO, c.tumble));
-			pose.scale(SCALE, SCALE, SCALE);
+			float size = SCALE * c.scale;
+			pose.scale(size, size, size);
 			mc.getItemModelResolver().updateForTopItem(state, stack(c.kind), ItemDisplayContext.FIXED, mc.level, null, 0);
 			state.submit(pose, context.submitNodeCollector(), light, OverlayTexture.NO_OVERLAY, 0);
 			pose.popPose();

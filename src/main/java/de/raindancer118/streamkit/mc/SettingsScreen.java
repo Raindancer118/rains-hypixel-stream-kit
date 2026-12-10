@@ -29,10 +29,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-/** The settings, in four tabs. Changes apply when the screen closes. */
+/** The settings, in tabs. Changes apply when the screen closes. */
 public final class SettingsScreen extends Screen {
 	private enum Page {
-		HUD("HUD"), OVERLAYS("Overlays"), OBS("OBS"), CLIPS("Clips");
+		HUD("HUD"), GUNS("Guns"), OVERLAYS("Overlays"), OBS("OBS"), CLIPS("Clips");
 
 		final String title;
 
@@ -48,6 +48,8 @@ public final class SettingsScreen extends Screen {
 
 	private static final int FOOTER = 33;
 	private static final int[] COOLDOWNS = {10, 20, 30, 60, 120};
+	private static final int[] VOLUMES = {25, 50, 75, 100, 125, 150, 200};
+	private static final float[] CASING_SIZES = {1f, 1.5f, 2f, 3f};
 
 	private final StreamKit mod;
 	private final Screen parent;
@@ -67,7 +69,7 @@ public final class SettingsScreen extends Screen {
 		this.draft = mod.config().copy();
 	}
 
-	/** Opens on the n-th tab (HUD, Overlays, OBS, Clips). */
+	/** Opens on the n-th tab (HUD, Guns, Overlays, OBS, Clips). */
 	public SettingsScreen showPage(int index) {
 		page = Page.values()[index];
 		return this;
@@ -89,6 +91,7 @@ public final class SettingsScreen extends Screen {
 
 		switch (page) {
 			case HUD -> initHud();
+			case GUNS -> initGuns();
 			case OVERLAYS -> initOverlays();
 			case OBS -> initObs();
 			case CLIPS -> initClips();
@@ -121,15 +124,13 @@ public final class SettingsScreen extends Screen {
 				.create(right(), row(0), 150, 20, Component.literal("Corner"), (b, v) -> draft.hudCorner = v));
 		toggle(left(), row(1), "Recap in chat", draft.recapChat, v -> draft.recapChat = v);
 		toggle(right(), row(1), "Teammates on map", draft.mapTeammates, v -> draft.mapTeammates = v);
-		toggle(left(), row(2), "3D guns", draft.weaponModels, v -> draft.weaponModels = v);
-		toggle(right(), row(2), "Gun sounds", draft.gunSounds, v -> draft.gunSounds = v);
-		labels.add(new String[]{"§7Lines on the sidebar and the stats overlay (grey is hidden)", String.valueOf(left()), String.valueOf(row(3) + 8)});
+		labels.add(new String[]{"§7Lines on the sidebar and the stats overlay (grey is hidden)", String.valueOf(left()), String.valueOf(row(2) + 8)});
 		// Three columns of names: white is shown, dark grey is left out.
 		for (int n = 0; n < LINES.length; n++) {
 			String key = LINES[n][0];
 			Component name = Component.literal(LINES[n][1]);
 			int x = left() + (n % 3) * 105;
-			int y = row(4 + n / 3);
+			int y = row(3 + n / 3);
 			addRenderableWidget(CycleButton.booleanBuilder(name.copy().withStyle(net.minecraft.ChatFormatting.WHITE),
 							name.copy().withStyle(net.minecraft.ChatFormatting.DARK_GRAY), !draft.hiddenLines.contains(key))
 					.displayOnlyValue()
@@ -140,6 +141,42 @@ public final class SettingsScreen extends Screen {
 							draft.hiddenLines.add(key);
 						}
 					}));
+		}
+	}
+
+	private void initGuns() {
+		toggle(left(), row(0), "3D guns", draft.weaponModels, v -> draft.weaponModels = v);
+		toggle(right(), row(0), "Recoil", draft.recoil, v -> draft.recoil = v);
+		toggle(left(), row(1), "Reload tilt", draft.reloadTilt, v -> draft.reloadTilt = v);
+		toggle(right(), row(1), "Casings", draft.casings, v -> draft.casings = v);
+		toggle(left(), row(2), "Teammates' casings", draft.teammateCasings, v -> draft.teammateCasings = v);
+		List<Float> sizes = new ArrayList<>();
+		for (float size : CASING_SIZES) {
+			sizes.add(size);
+		}
+		if (!sizes.contains(draft.casingScale)) {
+			sizes.add(draft.casingScale);
+		}
+		addRenderableWidget(CycleButton.builder((Float f) -> Component.literal(String.format(Locale.ROOT, "%sx",
+						f == Math.floor(f) ? String.valueOf(f.intValue()) : String.valueOf(f))), draft.casingScale)
+				.withValues(sizes)
+				.create(right(), row(2), 150, 20, Component.literal("Casing size"), (b, v) -> draft.casingScale = v));
+		toggle(left(), row(3), "Shot sounds", draft.gunSounds, v -> draft.gunSounds = v);
+		toggle(right(), row(3), "Reload sounds", draft.reloadSounds, v -> draft.reloadSounds = v);
+		toggle(left(), row(4), "Casing clinks", draft.casingSounds, v -> draft.casingSounds = v);
+		toggle(right(), row(4), "Teammates' sounds", draft.teammateGunSounds, v -> draft.teammateGunSounds = v);
+		List<Integer> volumes = new ArrayList<>();
+		for (int volume : VOLUMES) {
+			volumes.add(volume);
+		}
+		if (!volumes.contains(draft.gunVolume)) {
+			volumes.add(draft.gunVolume);
+		}
+		addRenderableWidget(CycleButton.builder((Integer v) -> Component.literal(v + " %"), draft.gunVolume)
+				.withValues(volumes)
+				.create(left(), row(5), 310, 20, Component.literal("Gun volume"), (b, v) -> draft.gunVolume = v));
+		if (status.isEmpty()) {
+			status = "§7Sounds that are off stay Hypixel's own";
 		}
 	}
 

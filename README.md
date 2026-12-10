@@ -34,11 +34,15 @@ hands out: Pistol, Rifle, Shotgun, Double Barrel, Sniper, Rocket Launcher, Flame
 Zombie Soaker, Zombie Zapper, Elder Gun, Gold Digger and Rainbow Rifle. Players aim them where they look,
 yours kicks back on every shot and tilts over while it reloads. Pistol, Rifle, Sniper, Shotgun and Double Barrel
 throw a spent casing out of the right side with every shot, which tumbles, clinks on the floor and lies there for a
-few seconds. Turn it all off under Settings, HUD, "3D guns".
+few seconds.
 
 Hypixel plays the same blast for every gun. With "Gun sounds" on, each shot and reload sounds like the gun
 that made it, also for teammates. The Rocket Launcher keeps Hypixel's own reload sound. The sounds are CC0 recordings from freesound.org, credited in
 `assets/rainsstreamkit/licenses/gun-sounds-CREDITS.md`.
+
+Each part has its own switch under Settings, Guns: the models, recoil, reload tilt, casings (yours and teammates',
+plus their size), shot, reload and casing sounds, teammates' sounds and the volume. A sound that is off stays
+Hypixel's own.
 
 The models are Java block models (open them in Blockbench); `tools/weapons/generate.py` builds them with
 their textures, so change a gun there and run it from the repo root.

@@ -1,5 +1,6 @@
 package de.raindancer118.streamkit.zombies;
 
+import de.raindancer118.streamkit.core.Config;
 import de.raindancer118.streamkit.zombies.GunSounds.Shooter;
 import org.junit.jupiter.api.Test;
 
@@ -52,6 +53,33 @@ class GunSoundsTest {
 	private static String shot(String sound, float pitch, String gun) {
 		GunSounds.Play play = GunSounds.replace(sound, pitch, 0, 64, 0, List.of(new Shooter(gun, 0, 64, 0, true)));
 		return play == null ? null : play.event();
+	}
+
+	@Test
+	void theSettingsDecideWhichSoundsAreSwappedAndWhoseCasingsFly() {
+		Config c = new Config();
+		GunSounds.Play myShot = new GunSounds.Play("rainsstreamkit:gun.rifle", "rifle", true, true);
+		GunSounds.Play theirShot = new GunSounds.Play("rainsstreamkit:gun.rifle", "rifle", false, true);
+		GunSounds.Play myReload = new GunSounds.Play("rainsstreamkit:reload.rifle", "rifle", true, false);
+		assertThat(GunSounds.swaps(myShot, c)).isTrue();
+		assertThat(GunSounds.swaps(theirShot, c)).isTrue();
+		assertThat(GunSounds.swaps(myReload, c)).isTrue();
+		assertThat(GunSounds.ejects(theirShot, c)).isTrue();
+		assertThat(GunSounds.ejects(myReload, c)).isFalse();
+
+		c.teammateGunSounds = false;
+		c.teammateCasings = false;
+		assertThat(GunSounds.swaps(theirShot, c)).isFalse();
+		assertThat(GunSounds.swaps(myShot, c)).isTrue();
+		assertThat(GunSounds.ejects(theirShot, c)).isFalse();
+		assertThat(GunSounds.ejects(myShot, c)).isTrue();
+
+		c.reloadSounds = false;
+		c.gunSounds = false;
+		c.casings = false;
+		assertThat(GunSounds.swaps(myReload, c)).isFalse();
+		assertThat(GunSounds.swaps(myShot, c)).isFalse();
+		assertThat(GunSounds.ejects(myShot, c)).isFalse();
 	}
 
 	@Test

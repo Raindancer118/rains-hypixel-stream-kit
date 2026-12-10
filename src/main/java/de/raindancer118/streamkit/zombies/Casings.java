@@ -52,6 +52,8 @@ public final class Casings {
 	public static final class Casing {
 		public final Kind kind;
 		public final float yaw;
+		/** Size relative to the real casing, from the settings. */
+		public final float scale;
 		public double x, y, z, xo, yo, zo;
 		public float tumble, tumbleO;
 		private double vx, vy, vz;
@@ -59,8 +61,9 @@ public final class Casings {
 		private int age, bounces;
 		private boolean resting;
 
-		private Casing(Kind kind, double x, double y, double z, double vx, double vy, double vz, float yaw, float spin) {
+		private Casing(Kind kind, double x, double y, double z, double vx, double vy, double vz, float yaw, float spin, float scale) {
 			this.kind = kind;
+			this.scale = scale;
 			this.x = xo = x;
 			this.y = yo = y;
 			this.z = zo = z;
@@ -73,6 +76,10 @@ public final class Casings {
 
 		public boolean resting() {
 			return resting;
+		}
+
+		double half() {
+			return kind.halfThickness * scale;
 		}
 
 		public int age() {
@@ -94,13 +101,18 @@ public final class Casings {
 	}
 
 	public void eject(Kind kind, double x, double y, double z, double vx, double vy, double vz, float yaw, long seed) {
+		eject(kind, x, y, z, vx, vy, vz, yaw, seed, 1f);
+	}
+
+	public void eject(Kind kind, double x, double y, double z, double vx, double vy, double vz, float yaw, long seed,
+			float scale) {
 		if (casings.size() >= MAX) {
 			casings.removeFirst();
 		}
 		Random random = new Random(seed);
 		// the extractor flips every case the same way; only the speed varies a little
 		float spin = 30 + random.nextFloat() * 6;
-		casings.add(new Casing(kind, x, y, z, vx, vy, vz, yaw, spin));
+		casings.add(new Casing(kind, x, y, z, vx, vy, vz, yaw, spin, scale));
 	}
 
 	public void tick(World world, Sink sink) {
@@ -119,15 +131,15 @@ public final class Casings {
 			c.vz *= DRAG;
 			double nx = c.x + c.vx, ny = c.y + c.vy, nz = c.z + c.vz;
 			double wall = world.top(nx, c.y, nz);
-			if (!Double.isNaN(wall) && wall > c.y - c.kind.halfThickness + 0.01) {
+			if (!Double.isNaN(wall) && wall > c.y - c.half() + 0.01) {
 				nx = c.x;
 				nz = c.z;
 				c.vx *= -0.3;
 				c.vz *= -0.3;
 			}
-			double floor = world.top(nx, ny - c.kind.halfThickness, nz);
+			double floor = world.top(nx, ny - c.half(), nz);
 			if (!Double.isNaN(floor) && c.vy < 0) {
-				ny = floor + c.kind.halfThickness;
+				ny = floor + c.half();
 				double impact = -c.vy;
 				if (impact > 0.06 && c.bounces < MAX_BOUNCES) {
 					sink.tink(c.kind, nx, ny, nz, (float) Math.min(1, impact / 0.3));

@@ -76,4 +76,15 @@ public final class GunSounds {
 			default -> "mag";
 		};
 	}
+
+	/** Whether the mod plays its own sound for this, or leaves Hypixel's. */
+	public static boolean swaps(Play play, de.raindancer118.streamkit.core.Config config) {
+		boolean wanted = play.shot() ? config.gunSounds : config.reloadSounds;
+		return wanted && (play.self() || config.teammateGunSounds);
+	}
+
+	/** Whether this shot throws out a casing. */
+	public static boolean ejects(Play play, de.raindancer118.streamkit.core.Config config) {
+		return play.shot() && config.casings && (play.self() || config.teammateCasings);
+	}
 }

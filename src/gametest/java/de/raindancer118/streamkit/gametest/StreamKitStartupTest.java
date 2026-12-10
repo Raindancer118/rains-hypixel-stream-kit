@@ -128,7 +128,7 @@ public class StreamKitStartupTest implements FabricClientGameTest {
 				context.waitTicks(3);
 				context.takeScreenshot("rsk_stats_" + page.name().toLowerCase());
 			}
-			for (int n = 0; n < 4; n++) {
+			for (int n = 0; n < 5; n++) {
 				int index = n;
 				context.setScreen(() -> new SettingsScreen(mod, null).showPage(index));
 				context.waitTicks(3);

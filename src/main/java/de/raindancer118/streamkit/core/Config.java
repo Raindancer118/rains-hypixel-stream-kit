@@ -23,7 +23,17 @@ public final class Config {
 	public boolean mapTeammates = true;
 	/** 3D guns in place of the hoes and shovels Hypixel hands out in Zombies. */
 	public boolean weaponModels = true;
+	public boolean recoil = true;
+	public boolean reloadTilt = true;
+	public boolean casings = true;
+	public boolean teammateCasings = true;
+	public float casingScale = 1f;
 	public boolean gunSounds = true;
+	public boolean reloadSounds = true;
+	public boolean casingSounds = true;
+	public boolean teammateGunSounds = true;
+	/** Percent of the normal loudness for every sound the mod plays. */
+	public int gunVolume = 100;
 
 	public boolean obsEnabled = false;
 	public String obsHost = "127.0.0.1";
@@ -92,6 +102,8 @@ public final class Config {
 		if (hiddenLines == null) {
 			hiddenLines = new java.util.LinkedHashSet<>();
 		}
+		gunVolume = Math.max(0, Math.min(200, gunVolume));
+		casingScale = Float.isNaN(casingScale) ? 1f : Math.max(0.5f, Math.min(3f, casingScale));
 		if (obsPassword == null) {
 			obsPassword = "";
 		}

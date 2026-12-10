@@ -34,7 +34,7 @@ abstract class FirstPersonHandsAndItemsRendererMixin {
 		float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 		float side = mc.player != null && mc.player.getMainArm() == HumanoidArm.LEFT ? -1 : 1;
 
-		float kick = kit.recoil().kick(partial);
+		float kick = kit.config().recoil ? kit.recoil().kick(partial) : 0;
 		if (kick > 0) {
 			// +z is towards the camera, +x rotation lifts the muzzle
 			pose.translate(0, 0.02f * kick, 0.14f * kick);
@@ -42,7 +42,7 @@ abstract class FirstPersonHandsAndItemsRendererMixin {
 		}
 
 		Reload reload = kit.reload();
-		float tilt = reload.tilt(partial);
+		float tilt = kit.config().reloadTilt ? reload.tilt(partial) : 0;
 		if (tilt == 0) {
 			return;
 		}

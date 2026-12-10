@@ -411,7 +411,7 @@ public final class StreamKit implements ClientModInitializer {
 	 */
 	public boolean gunSound(ClientboundSoundPacket packet) {
 		Minecraft mc = Minecraft.getInstance();
-		if (!inZombies || mc.level == null || mc.player == null || (!config.gunSounds && !weaponModels.active())) {
+		if (!inZombies || mc.level == null || mc.player == null || !gunFeaturesOn()) {
 			return false;
 		}
 		String sound = packet.getSound().unwrapKey().map(k -> k.identifier().toString())
@@ -428,18 +428,19 @@ public final class StreamKit implements ClientModInitializer {
 		if (play == null) {
 			return false;
 		}
-		if (play.self() && play.shot() && weaponModels.active()) {
+		if (play.self() && play.shot() && weaponModels.active() && config.recoil) {
 			recoil.fire(play.gun());
 		}
-		if (play.shot() && weaponModels.active() && mc.level.getEntity(play.shooter()) instanceof Player shooter) {
+		if (GunSounds.ejects(play, config) && mc.level.getEntity(play.shooter()) instanceof Player shooter) {
 			eject(mc, shooter, play.gun());
 		}
-		if (!config.gunSounds) {
+		if (!GunSounds.swaps(play, config)) {
 			return false;
 		}
+		float volume = (play.self() ? 0.8f : 1f) * config.gunVolume / 100f;
 		float pitch = 0.95f + mc.level.getRandom().nextFloat() * 0.1f;
 		mc.getSoundManager().play(new SimpleSoundInstance(SoundEvent.createVariableRangeEvent(Identifier.parse(play.event())),
-				SoundSource.PLAYERS, play.self() ? 0.8f : 1f, pitch, mc.level.getRandom(), packet.getX(), packet.getY(), packet.getZ()));
+				SoundSource.PLAYERS, volume, pitch, mc.level.getRandom(), packet.getX(), packet.getY(), packet.getZ()));
 		return true;
 	}
 
@@ -464,18 +465,22 @@ public final class StreamKit implements ClientModInitializer {
 		// every case takes nearly the same arc, with only a little scatter
 		Vec3 velocity = right.scale(0.11 + random.nextFloat() * 0.01).add(up.scale(0.16 + random.nextFloat() * 0.016))
 				.add(look.scale(0.02)).add(shooter.getDeltaMovement());
-		casings.eject(kind, at.x, at.y, at.z, velocity.x, velocity.y, velocity.z, shooter.getYRot(), random.nextLong());
+		casings.eject(kind, at.x, at.y, at.z, velocity.x, velocity.y, velocity.z, shooter.getYRot(), random.nextLong(), config.casingScale);
 	}
 
 	private void tink(Casings.Kind kind, double x, double y, double z, float strength) {
 		Minecraft mc = Minecraft.getInstance();
-		if (!config.gunSounds) {
+		if (!config.casingSounds) {
 			return;
 		}
 		float pitch = kind.pitch * (0.92f + mc.level.getRandom().nextFloat() * 0.16f);
 		mc.getSoundManager().play(new SimpleSoundInstance(
 				SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(MOD_ID, "casing." + kind.sound)),
-				SoundSource.PLAYERS, 0.25f + 0.35f * strength, pitch, mc.level.getRandom(), x, y, z));
+				SoundSource.PLAYERS, (0.25f + 0.35f * strength) * config.gunVolume / 100f, pitch, mc.level.getRandom(), x, y, z));
+	}
+
+	private boolean gunFeaturesOn() {
+		return weaponModels.active() || config.casings || config.gunSounds || config.reloadSounds;
 	}
 
 	public Casings casings() {
