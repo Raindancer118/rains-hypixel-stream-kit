@@ -348,124 +348,220 @@ def pistol():
     return g
 
 
+def guard(g, z, length=2.2, colour=BLACK, y=7.6, top=8.6):
+    """A trigger guard loop and its trigger, hanging from the receiver's underside at y=top."""
+    g.box((7.6, y, z), (8.4, y + 0.25, z + length), "metal", colour, name="trigger guard")
+    g.box((7.6, y, z), (8.4, top, z + 0.25), "metal", colour, name="guard front")
+    g.box((7.85, y + 0.3, z + 0.9), (8.15, top, z + 1.2), "metal", colour, name="trigger")
+
+
+def stock(g, z, wood, material="wood", top=11.0, toe=7.0, end=18.6, pad=BLACK, pad_material="rubber"):
+    """A stepped butt stock: comb level with the receiver, a wrist behind the grip, the toe dropping to the butt."""
+    g.box((7.3, 9.2, z), (8.7, top, end), material, wood, name="stock comb")
+    g.box((7.3, 8.2, z + 0.8), (8.7, 9.2, z + 2.8), material, wood, name="stock wrist")
+    g.box((7.3, toe, z + 2.8), (8.7, 9.2, end), material, wood, name="stock toe")
+    g.box((7.2, toe - 0.1, end), (8.8, top + 0.1, end + 0.45), pad_material, pad, name="butt pad")
+
+
 def rifle():
+    # a Kalashnikov: slant brake, gas tube over the barrel, two-piece wooden handguard, curved steel magazine
+    wood, dwood = 0x8B4A26, 0x6E3A1E
     g = Gun("rifle", "Rifle")
-    g.box((7.6, 9.7, -3), (8.4, 10.5, 5), "metal", BLACK, name="barrel")
-    g.box((7.3, 9.4, -3.6), (8.7, 10.8, -2.4), "vents", DARK, name="muzzle brake")
-    g.box((7, 8.6, 3), (9, 11.2, 9), "wood", OAK, name="handguard")
-    g.box((7.05, 9.2, 3.5), (8.95, 10.6, 8.5), "vents", DARK, name="handguard vents")
-    g.box((7.1, 8.4, 9), (8.9, 11.6, 13.5), "metal", DARK, name="receiver")
-    g.box((7.15, 10.2, 10), (8.85, 11, 12.5), "metal", STEEL, name="ejection port")
-    g.box((7.3, 4.6, 9.6), (8.7, 8.6, 11.2), "metal", BLACK, rot=("x", 22.5, (8, 8.5, 10.4)), name="magazine")
-    g.box((7.3, 5.4, 12.2), (8.7, 8.6, 13.4), "grip", GRIPC, rot=("x", -22.5, (8, 8.4, 12.8)), name="grip")
-    g.box((7.2, 7.4, 13.5), (8.8, 10.8, 18.5), "wood", OAK, name="stock")
-    g.box((7.1, 7.2, 18.5), (8.9, 11, 19.1), "rubber", BLACK, name="butt pad")
-    g.box((7.65, 11.6, 9.8), (8.35, 12.6, 12.6), "metal", BLACK, name="rear sight")
-    g.box((7.8, 10.5, -1.5), (8.2, 11.6, -1), "metal", BLACK, name="front sight")
+    g.box((7.65, 9.8, -6), (8.35, 10.5, 1.5), "metal", BLACK, name="barrel")
+    g.box((7.55, 9.7, -6.8), (8.45, 10.6, -6), "vents", DARK, name="muzzle brake")
+    g.box((7.6, 9.7, -5.2), (8.4, 11.3, -4.6), "metal", BLACK, name="front sight block")
+    g.box((7.85, 11.3, -5.1), (8.15, 11.8, -4.8), "metal", BLACK, name="front sight post")
+    g.box((7.9, 9.45, -4.6), (8.1, 9.7, 1.5), "metal", STEEL, name="cleaning rod")
+    g.box((7.5, 9.6, -1.2), (8.5, 11.3, -0.4), "metal", BLACK, name="gas block")
+    g.box((7.6, 10.6, -0.4), (8.4, 11.2, 2.6), "metal", DARK, name="gas tube")
+    g.box((7.15, 8.7, 1.2), (8.85, 10.6, 1.5), "metal", DARK, name="handguard cap")
+    g.box((7.2, 8.8, 1.5), (8.8, 10.5, 6.2), "wood", wood, name="lower handguard")
+    g.box((7.35, 10.5, 2.6), (8.65, 11.3, 6.2), "wood", dwood, name="upper handguard")
+    g.box((7.15, 8.6, 6.2), (8.85, 11.1, 12.2), "metal", DARK, name="receiver")
+    g.box((7.25, 11.1, 6.4), (8.75, 11.5, 12.2), "metal", DARK, name="dust cover")
+    g.box((7.45, 11.5, 7.0), (8.55, 11.65, 12.0), "vents", DARK, name="dust cover ribs")
+    g.box((7.5, 11.1, 6.2), (8.5, 11.8, 7.0), "metal", BLACK, name="rear sight")
+    g.box((8.85, 10.2, 7.4), (8.9, 10.9, 10.2), "metal", STEEL, name="ejection port")
+    g.box((8.9, 10.3, 7.5), (9.4, 10.7, 8.0), "metal", STEEL, name="charging handle")
+    g.box((8.85, 9.5, 8.8), (8.95, 9.9, 11.8), "metal", BLACK, name="safety lever")
+    curve = ("x", 22.5, (8, 7.7, 8.4))
+    g.box((7.2, 7.6, 7.0), (8.8, 8.6, 8.6), "metal", BLACK, name="magazine")
+    g.box((7.2, 5.4, 6.8), (8.8, 7.7, 8.4), "vents", BLACK, rot=curve, name="magazine curve")
+    g.box((7.15, 5.1, 6.6), (8.85, 5.5, 8.6), "metal", DARK, rot=curve, name="magazine base")
+    guard(g, 9.0)
+    g.box((7.3, 5.6, 11.0), (8.7, 8.6, 12.4), "grip", 0x4A2A18, rot=("x", -22.5, (8, 8.6, 11.7)), name="grip")
+    g.box((7.3, 8.4, 12.2), (8.7, 10.9, 14.4), "wood", wood, name="stock wrist")
+    g.box((7.25, 7.2, 14.4), (8.75, 10.7, 18.4), "wood", wood, name="stock")
+    g.box((7.2, 7.1, 18.4), (8.8, 10.8, 18.8), "metal", DARK, name="butt plate")
     return g
 
 
 def shotgun():
+    # a pump action: vent rib with a bead, magazine tube under the barrel held by a clamp, grooved wooden pump
+    wood, groove = 0x6A4428, 0x4E3220
     g = Gun("shotgun", "Shotgun")
-    g.box((7.35, 10, -3), (8.65, 11.3, 9), "metal", DARK, name="barrel")
-    g.box((7.5, 10.4, -3.2), (8.5, 11, -2.9), "metal", BLACK, name="bore")
-    g.box((7.45, 8.8, -1.5), (8.55, 9.9, 8), "metal", STEEL, name="magazine tube")
-    g.box((7.05, 8.3, 0.5), (8.95, 10.1, 5.5), "grip", 0x5A3A22, name="pump")
-    g.box((7.05, 8.4, 8.5), (8.95, 11.6, 12), "metal", DARK, name="receiver")
-    g.box((7.1, 10.1, 9), (8.9, 11, 11.5), "metal", LIGHT, name="loading port")
-    g.box((7.55, 7.4, 10.2), (8.45, 8.4, 11.8), "metal", BLACK, name="trigger guard")
-    g.box((7.2, 6.4, 12), (8.8, 10.6, 18.5), "wood", WALNUT, rot=("x", -22.5, (8, 10.4, 12)), name="stock")
-    g.box((7.8, 11.3, -2.6), (8.2, 11.7, -2.1), "metal", LIGHT, name="bead")
+    g.box((7.5, 10.2, -6), (8.5, 11.2, 7.2), "metal", DARK, name="barrel")
+    g.box((7.75, 11.2, -6), (8.25, 11.45, 7.2), "vents", BLACK, name="vent rib")
+    g.box((7.85, 11.45, -5.8), (8.15, 11.75, -5.5), "metal", LIGHT, name="bead")
+    g.box((7.65, 10.4, -6.08), (8.35, 11.0, -6), "metal", BLACK, name="bore")
+    g.box((7.55, 9.2, -3.6), (8.45, 10.2, 7.2), "metal", STEEL, name="magazine tube")
+    g.box((7.45, 9.1, -4.1), (8.55, 10.3, -3.6), "metal", DARK, name="magazine cap")
+    g.box((7.4, 9.0, -3.2), (8.6, 11.3, -2.8), "metal", BLACK, name="barrel clamp")
+    g.box((7.2, 8.6, 0), (8.8, 10.5, 5), "wood", wood, name="pump")
+    for z in (0.8, 1.8, 2.8, 3.8):
+        g.box((7.15, 9.0, z), (8.85, 10.1, z + 0.4), "wood", groove, name=f"pump groove {z}")
+    g.box((7.6, 8.9, 5), (8.4, 9.3, 7.2), "metal", STEEL, name="action bar")
+    g.box((7.15, 8.6, 7.2), (8.85, 11.3, 12.2), "metal", BLACK, name="receiver")
+    g.box((8.85, 9.8, 8.2), (8.9, 10.9, 11), "metal", STEEL, name="ejection port")
+    g.box((7.3, 8.35, 8.6), (8.7, 8.6, 10.0), "metal", STEEL, name="loading port")
+    guard(g, 10.0, colour=BLACK, y=7.6, top=8.35)
+    g.box((7.3, 5.8, 11.6), (8.7, 8.6, 13.0), "wood", wood, rot=("x", -22.5, (8, 8.6, 12.3)), name="grip")
+    stock(g, 12.2, wood)
     return g
 
 
 def double_barrel():
+    # a side-by-side: case-hardened action, top lever, two hammers and two triggers, splinter forend
+    case = 0xA7A9A0
     g = Gun("double_barrel", "Double Barrel Shotgun")
-    g.box((6.6, 10, -3), (7.95, 11.35, 9), "metal", DARK, name="left barrel")
-    g.box((8.05, 10, -3), (9.4, 11.35, 9), "metal", DARK, name="right barrel")
-    g.box((7.95, 10.8, -3), (8.05, 11.45, 9), "metal", LIGHT, name="rib")
-    g.box((6.8, 8.8, 2), (9.2, 10.1, 8), "wood", WALNUT, name="forend")
-    g.box((6.75, 8.6, 9), (9.25, 11.5, 11.8), "metal", 0xA7A9A0, name="action")
-    g.box((6.9, 9, 9.3), (9.1, 11.2, 11.5), "vents", 0x8A8C84, name="engraving")
-    g.box((7.0, 11.4, 10.6), (7.6, 12.2, 11.4), "metal", BLACK, name="left hammer")
-    g.box((8.4, 11.4, 10.6), (9.0, 12.2, 11.4), "metal", BLACK, name="right hammer")
-    g.box((7.55, 7.6, 10.4), (8.45, 8.6, 12), "metal", BLACK, name="trigger guard")
-    g.box((7.1, 6.2, 11.8), (8.9, 10.8, 18.5), "wood", WALNUT, rot=("x", -22.5, (8, 10.6, 11.8)), name="stock")
+    g.box((6.7, 10, -6), (7.95, 11.25, 8.6), "metal", DARK, name="left barrel")
+    g.box((8.05, 10, -6), (9.3, 11.25, 8.6), "metal", DARK, name="right barrel")
+    g.box((6.95, 10.25, -6.08), (7.7, 11.0, -6), "metal", BLACK, name="left bore")
+    g.box((8.3, 10.25, -6.08), (9.05, 11.0, -6), "metal", BLACK, name="right bore")
+    g.box((7.9, 10.9, -6), (8.1, 11.4, 8.6), "metal", LIGHT, name="rib")
+    g.box((7.9, 11.4, -5.8), (8.1, 11.65, -5.5), "metal", LIGHT, name="bead")
+    g.box((7.2, 9.6, -6), (8.8, 10.1, 8.6), "metal", BLACK, name="under rib")
+    g.box((7.0, 8.9, 2), (9.0, 10.0, 8.6), "wood", WALNUT, name="forend")
+    g.box((7.1, 9.0, 1.6), (8.9, 9.9, 2.0), "metal", case, name="forend tip")
+    g.box((6.75, 8.6, 8.6), (9.25, 11.4, 11.6), "metal", case, name="action")
+    g.box((6.7, 9.0, 8.9), (9.3, 10.9, 11.3), "vents", 0x8A8C84, name="engraving")
+    g.box((7.7, 11.4, 10.8), (8.3, 11.7, 12.4), "metal", STEEL, name="top lever")
+    g.box((7.0, 11.4, 10.9), (7.6, 12.2, 11.6), "metal", BLACK, name="left hammer")
+    g.box((8.4, 11.4, 10.9), (9.0, 12.2, 11.6), "metal", BLACK, name="right hammer")
+    g.box((7.6, 7.6, 10.0), (8.4, 7.85, 12.2), "metal", case, name="trigger guard")
+    g.box((7.6, 7.6, 10.0), (8.4, 8.6, 10.25), "metal", case, name="guard front")
+    g.box((7.75, 7.9, 10.7), (7.95, 8.6, 10.95), "metal", BLACK, name="front trigger")
+    g.box((8.05, 7.9, 11.2), (8.25, 8.6, 11.45), "metal", BLACK, name="rear trigger")
+    g.box((7.3, 6.0, 11.4), (8.7, 8.6, 12.8), "wood", WALNUT, rot=("x", -22.5, (8, 8.6, 12.1)), name="grip")
+    stock(g, 11.6, WALNUT, pad=DARK, pad_material="metal")
     return g
 
 
 def sniper():
-    olive = 0x4E5A3A
+    # a bolt action in an olive chassis: fluted heavy barrel, side bolt, scope on rings and a bipod
+    olive, dolive = 0x4E5A3A, 0x3C4630
     g = Gun("sniper", "Sniper")
-    g.box((7.6, 9.7, -6), (8.4, 10.5, 5), "metal", BLACK, name="barrel")
-    g.box((7.25, 9.35, -7), (8.75, 10.85, -5.5), "vents", DARK, name="muzzle brake")
-    g.box((7, 8.4, 4), (9, 11, 12), "paint", olive, name="chassis")
-    g.box((7.1, 8.8, 4.5), (8.9, 10.4, 9), "vents", 0x3C4630, name="forend slots")
-    g.box((7.35, 11.9, 4.5), (8.65, 13.2, 11.5), "metal", BLACK, name="scope tube")
-    g.box((7.1, 11.65, 3.6), (8.9, 13.45, 4.6), "metal", DARK, name="objective bell")
-    g.box((7.25, 11.8, 3.55), (8.75, 13.3, 3.6), "lens", 0x2A8FB8, name="objective lens")
-    g.box((7.2, 11.75, 11.4), (8.8, 13.35, 12.4), "rubber", BLACK, name="eyepiece")
-    g.box((7.75, 13.2, 7.4), (8.25, 13.8, 8.2), "metal", STEEL, name="turret")
-    g.box((7.7, 11, 6), (8.3, 11.9, 6.8), "metal", DARK, name="mount front")
-    g.box((7.7, 11, 9.8), (8.3, 11.9, 10.6), "metal", DARK, name="mount rear")
-    g.box((7.3, 5.2, 8.4), (8.7, 8.4, 9.8), "metal", BLACK, name="magazine")
-    g.box((7.3, 5.4, 11.2), (8.7, 8.4, 12.4), "grip", GRIPC, rot=("x", -22.5, (8, 8.4, 11.8)), name="grip")
-    g.box((7.2, 7, 12), (8.8, 10.9, 18), "paint", olive, name="stock")
-    g.box((7.3, 10.9, 13.5), (8.7, 11.6, 16.5), "rubber", BLACK, name="cheek rest")
-    g.box((7.1, 6.8, 18), (8.9, 11.1, 18.6), "rubber", BLACK, name="butt pad")
-    g.box((7.05, 5.2, 1), (7.45, 9.4, 1.4), "metal", DARK, rot=("z", -22.5, (7.25, 9.4, 1.2)), name="bipod left")
-    g.box((8.55, 5.2, 1), (8.95, 9.4, 1.4), "metal", DARK, rot=("z", 22.5, (8.75, 9.4, 1.2)), name="bipod right")
+    g.box((7.6, 9.9, -8), (8.4, 10.7, 4.5), "metal", BLACK, name="barrel")
+    g.box((7.3, 9.6, -9.2), (8.7, 11.0, -8), "vents", DARK, name="muzzle brake")
+    g.box((7.35, 9.6, 4), (8.65, 11.0, 11.2), "metal", DARK, name="receiver")
+    g.box((7.5, 9.8, 11.2), (8.5, 10.8, 12.0), "metal", DARK, name="bolt shroud")
+    g.box((8.65, 10.1, 9.6), (9.5, 10.4, 10.0), "metal", STEEL, name="bolt handle")
+    g.box((9.3, 9.7, 9.5), (9.9, 10.3, 10.1), "metal", BLACK, name="bolt knob")
+    g.box((7.5, 11.0, 4.4), (8.5, 11.3, 11.0), "vents", BLACK, name="scope rail")
+    g.box((7.1, 8.6, -2), (8.9, 10.0, 4), "paint", olive, name="forend")
+    g.box((7.05, 8.9, -1.5), (8.95, 9.7, 3.5), "vents", dolive, name="forend slots")
+    g.box((7.1, 8.3, 4), (8.9, 9.8, 11.0), "paint", olive, name="chassis")
+    g.box((7.3, 7.2, 7.0), (8.7, 8.3, 8.8), "metal", BLACK, name="magazine")
+    guard(g, 9.2, y=7.4, top=8.3)
+    g.box((7.3, 5.6, 10.8), (8.7, 8.4, 12.2), "grip", olive, rot=("x", -22.5, (8, 8.4, 11.5)), name="grip")
+    stock(g, 11.0, olive, material="paint", top=10.9)
+    g.box((7.35, 10.9, 13.4), (8.65, 11.4, 16.8), "rubber", BLACK, name="cheek rest")
+    g.box((7.6, 12.2, 3.8), (8.4, 13.0, 11.6), "metal", BLACK, name="scope tube")
+    g.box((7.3, 11.9, 2.2), (8.7, 13.3, 3.8), "metal", DARK, name="objective bell")
+    g.box((7.4, 12.0, 2.15), (8.6, 13.2, 2.2), "lens", 0x2A8FB8, name="objective lens")
+    g.box((7.4, 12.0, 11.6), (8.6, 13.2, 13.0), "rubber", BLACK, name="eyepiece")
+    g.box((7.75, 13.0, 7.0), (8.25, 13.6, 7.8), "metal", STEEL, name="elevation turret")
+    g.box((8.4, 12.35, 7.0), (8.9, 12.85, 7.8), "metal", STEEL, name="windage turret")
+    g.box((7.45, 11.3, 5.2), (8.55, 13.15, 5.8), "metal", DARK, name="front ring")
+    g.box((7.45, 11.3, 9.4), (8.55, 13.15, 10.0), "metal", DARK, name="rear ring")
+    g.box((7.4, 8.3, -1.8), (8.6, 8.7, -1.0), "metal", BLACK, name="bipod mount")
+    g.box((7.05, 5.2, -1.6), (7.45, 8.6, -1.2), "metal", DARK, rot=("z", -22.5, (7.25, 8.6, -1.4)), name="bipod left")
+    g.box((8.55, 5.2, -1.6), (8.95, 8.6, -1.2), "metal", DARK, rot=("z", 22.5, (8.75, 8.6, -1.4)), name="bipod right")
     return g
 
 
+ROCKET_OLIVE = 0x59623A
+# the round that sits in the launcher's muzzle: (z1, z2, radius, material, colour, name)
+ROCKET = [(-12.6, -11.6, 0.4, "metal", STEEL, "fuze"), (-11.6, -10.6, 0.9, "paint", ROCKET_OLIVE, "nose"),
+          (-10.6, -9.4, 1.5, "paint", ROCKET_OLIVE, "ogive"), (-9.4, -7.4, 2.1, "paint", ROCKET_OLIVE, "warhead"),
+          (-7.4, -6.2, 1.6, "paint", ROCKET_OLIVE, "warhead taper"), (-6.2, -5.2, 1.0, "paint", ROCKET_OLIVE, "warhead base"),
+          (-5.2, -2.2, 0.6, "metal", BLACK, "motor")]
+ROCKET_PARTS = {r[5] for r in ROCKET}
+
+
+def rocket():
+    """The rocket on its own, centred, for the one that flies out of the launcher."""
+    c = Casing("rocket", "Rocket")
+    mid = (ROCKET[0][0] + ROCKET[-1][1]) / 2
+    for z1, z2, r, material, colour, name in ROCKET:
+        c.section(z1 - mid + 8, z2 - mid + 8, r * 2, material, colour, name)
+    # fins flick out behind the motor once it is clear of the tube
+    tail = ROCKET[-1][1] - mid + 8
+    c.box((7.9, 6.4, tail - 1.2), (8.1, 9.6, tail), "metal", BLACK, name="fins vertical")
+    c.box((6.4, 7.9, tail - 1.2), (9.6, 8.1, tail), "metal", BLACK, name="fins horizontal")
+    return c
+
+
 def rocket_launcher():
-    # an RPG-7: onion warhead on a thin steel tube, wooden heat guards, two grips, side optic, flared exhaust
+    # an RPG-7: onion warhead on a thin steel tube, banded wooden heat guards, two grips, side optic, flared exhaust
     olive, wood = 0x59623A, 0x8A4F2A
     g = Gun("rocket_launcher", "Rocket Launcher")
 
     def ring(z1, z2, r, material, colour, name, cy=10.6):
         g.box((8 - r, cy - r, z1), (8 + r, cy + r, z2), material, colour, name=name)
 
-    ring(-12.6, -11.6, 0.4, "metal", STEEL, "fuze")
-    ring(-11.6, -10.6, 0.9, "paint", olive, "nose")
-    ring(-10.6, -9.4, 1.5, "paint", olive, "ogive")
-    ring(-9.4, -7.4, 2.1, "paint", olive, "warhead")
-    ring(-7.4, -6.2, 1.6, "paint", olive, "warhead taper")
-    ring(-6.2, -5.2, 1.0, "paint", olive, "warhead base")
-    ring(-5.2, -2.2, 0.6, "metal", BLACK, "motor")
+    for args in ROCKET:
+        ring(*args)
     ring(-2.6, -1.4, 1.3, "metal", BLACK, "muzzle")
     ring(-1.4, 14, 1.1, "metal", DARK, "tube")
     ring(1.2, 5.4, 1.45, "wood", wood, "front heat guard")
+    ring(1.4, 1.7, 1.55, "metal", BLACK, "front guard band")
     ring(5.4, 6.0, 1.3, "metal", BLACK, "guard band")
     ring(6.0, 10.4, 1.45, "wood", wood, "rear heat guard")
+    ring(9.9, 10.2, 1.55, "metal", BLACK, "rear guard band")
     ring(14, 15.4, 1.4, "metal", DARK, "venturi")
     ring(15.4, 16.6, 1.8, "metal", DARK, "exhaust")
     ring(16.6, 17.6, 2.2, "metal", BLACK, "exhaust bell")
     g.box((7.75, 11.7, -1.2), (8.25, 12.7, -0.6), "metal", BLACK, name="front sight")
     g.box((7.6, 12.05, 5.4), (8.4, 12.6, 6.0), "metal", BLACK, name="rear sight")
+    g.box((9.05, 11.3, 3.8), (9.45, 11.9, 6.8), "metal", BLACK, name="optic mount")
     g.box((9.45, 10.9, 3.2), (10.9, 12.5, 7.4), "metal", BLACK, name="optic")
     g.box((9.6, 11.05, 3.15), (10.75, 12.35, 3.2), "lens", 0x2A8FB8, name="optic lens")
     g.box((9.55, 11.0, 7.4), (10.8, 12.4, 8.4), "rubber", BLACK, name="optic eyecup")
     g.box((7.35, 6.2, 3.6), (8.65, 9.5, 4.9), "grip", GRIPC, rot=("x", -22.5, (8, 9.5, 4.25)), name="grip")
-    g.box((7.55, 7.7, 2.2), (8.45, 8.3, 3.6), "metal", BLACK, name="trigger guard")
+    g.box((7.55, 7.7, 2.2), (8.45, 7.95, 3.6), "metal", BLACK, name="trigger guard")
+    g.box((7.55, 7.7, 2.2), (8.45, 9.5, 2.45), "metal", BLACK, name="guard front")
+    g.box((7.85, 8.2, 2.9), (8.15, 9.5, 3.2), "metal", BLACK, name="trigger")
     g.box((7.35, 6.4, 8.2), (8.65, 9.5, 9.5), "grip", GRIPC, rot=("x", -22.5, (8, 9.5, 8.85)), name="rear grip")
     return g
 
 
 def flamethrower():
-    red, tank = 0x9C2B23, 0xD9A12B
+    # a handheld wand: perforated heat shield, igniter under the nozzle, valve body over a strapped fuel tank
+    red, dred, tank = 0x9C2B23, 0x6E1E18, 0xD9A12B
     g = Gun("flamethrower", "Flamethrower")
-    g.box((7.4, 10, -2), (8.6, 11.2, 7), "metal", DARK, name="nozzle barrel")
-    g.box((7.05, 9.65, -3.2), (8.95, 11.55, -1.6), "vents", STEEL, name="nozzle")
-    g.box((7.6, 9.0, -2.8), (8.4, 9.7, -1.8), "glow", 0xFF8A1E, glow=True, name="pilot light")
-    g.box((7, 9, 7), (9, 11.8, 13), "paint", red, name="body")
-    g.box((7.05, 10.3, 7.5), (8.95, 11.4, 12.5), "vents", 0x6E1E18, name="heat vents")
-    g.box((6.9, 6.2, 2.5), (9.1, 8.9, 8.5), "paint", tank, name="fuel tank")
-    g.box((7.1, 6.0, 3), (8.9, 6.3, 8), "metal", DARK, name="tank strap")
-    g.box((7.3, 8.9, 3.5), (8.7, 9.5, 4.5), "metal", DARK, name="tank valve")
-    g.box((9.1, 7.6, 7.8), (9.6, 8.2, 12.5), "rubber", BLACK, name="hose")
-    g.box((7.3, 5.4, 10.4), (8.7, 9, 11.8), "grip", GRIPC, rot=("x", -22.5, (8, 9, 11)), name="grip")
-    g.box((7.4, 8.2, 13), (8.6, 10.6, 16.5), "metal", DARK, name="stock")
+    g.box((7.3, 9.6, -5), (8.7, 11.0, -3.6), "vents", STEEL, name="nozzle")
+    g.box((7.55, 9.85, -5.3), (8.45, 10.75, -5), "metal", BLACK, name="nozzle tip")
+    g.box((7.5, 8.6, -4.6), (8.5, 9.5, -2.2), "metal", DARK, name="igniter")
+    g.box((7.6, 8.7, -4.8), (8.4, 9.4, -4.6), "glow", 0xFF8A1E, glow=True, name="pilot light")
+    g.box((7.55, 9.9, -3.6), (8.45, 10.8, 5), "metal", DARK, name="barrel")
+    g.box((7.25, 9.6, -2.2), (8.75, 11.1, 3.2), "vents", STEEL, name="heat shield")
+    g.box((7.45, 6.8, 1.2), (8.55, 9.6, 2.4), "rubber", BLACK, name="front grip")
+    g.box((7.1, 9.0, 5), (8.9, 11.4, 10.4), "paint", red, name="body")
+    g.box((7.05, 10.2, 5.5), (8.95, 11.1, 9.9), "vents", dred, name="heat vents")
+    g.box((7.6, 11.4, 6.4), (8.4, 11.9, 7.2), "metal", STEEL, name="valve")
+    g.box((7.0, 6.6, 2.8), (9.0, 8.9, 9.2), "paint", tank, name="fuel tank")
+    g.box((7.2, 6.8, 2.5), (8.8, 8.7, 2.8), "metal", DARK, name="tank front cap")
+    g.box((7.2, 6.8, 9.2), (8.8, 8.7, 9.5), "metal", DARK, name="tank rear cap")
+    g.box((6.95, 6.55, 4.4), (9.05, 8.95, 4.8), "metal", DARK, name="front strap")
+    g.box((6.95, 6.55, 7.2), (9.05, 8.95, 7.6), "metal", DARK, name="rear strap")
+    g.box((8.9, 10.0, 7.4), (9.15, 10.8, 8.2), "paint", 0xE8E8E8, name="gauge")
+    g.box((9.0, 7.6, 8.4), (9.5, 9.6, 9.0), "rubber", BLACK, name="hose")
+    g.box((7.85, 8.3, 9.6), (8.15, 9.0, 9.9), "metal", BLACK, name="trigger")
+    g.box((7.3, 5.4, 10.2), (8.7, 9, 11.6), "grip", GRIPC, rot=("x", -22.5, (8, 9, 10.9)), name="grip")
+    g.box((7.7, 10.2, 10.4), (8.3, 10.8, 15.6), "metal", DARK, name="stock tube")
+    g.box((7.7, 8.6, 12.8), (8.3, 9.2, 15.6), "metal", DARK, name="stock strut")
+    g.box((7.3, 8.3, 15.6), (8.7, 11.1, 16.2), "rubber", BLACK, name="butt pad")
     return g
 
 
@@ -473,45 +569,65 @@ def blow_dart():
     g = Gun("blow_dart", "Blow Dart")
     g.box((7.45, 9.45, -4), (8.55, 10.55, 15), "bamboo", 0x9DB35A, name="tube")
     g.box((7.25, 9.25, 1), (8.75, 10.75, 1.8), "wood", 0x7A5A2E, name="binding front")
-    g.box((7.25, 9.25, 8), (8.75, 10.75, 8.8), "wood", 0x7A5A2E, name="binding back")
+    g.box((7.3, 9.3, 5.5), (8.7, 10.7, 10.5), "grip", 0x6B4A2A, name="leather wrap")
+    g.box((7.25, 9.25, 12), (8.75, 10.75, 12.8), "wood", 0x7A5A2E, name="binding back")
     g.box((7.2, 9.2, 14), (8.8, 10.8, 16.5), "wood", 0x5A3A1E, name="mouthpiece")
     g.box((7.75, 9.75, -5.2), (8.25, 10.25, -4), "metal", LIGHT, name="dart tip")
     g.box((7.6, 9.6, -4.1), (8.4, 10.4, -3.6), "paint", 0xC0392B, name="dart feather")
-    g.box((7.9, 8.2, 4), (8.1, 9.45, 4.2), "wood", 0x5A3A1E, name="cord")
-    g.box((7.75, 7.2, 3.8), (8.25, 8.2, 4.4), "paint", 0xE0C060, name="charm")
+    g.box((7.9, 8.2, 3.2), (8.1, 9.45, 3.4), "wood", 0x5A3A1E, name="cord")
+    g.box((7.75, 7.2, 3.0), (8.25, 8.2, 3.6), "paint", 0xE0C060, name="charm")
+    g.box((7.7, 6.9, 3.1), (8.3, 7.2, 3.5), "paint", 0xC0392B, name="charm tassel")
     return g
 
 
 def zombie_soaker():
-    blue, orange, yellow = 0x2F6FD6, 0xF08A24, 0xF4D03F
+    # a pump water blaster: reservoir on top with a window, pump under the nozzle, chunky trigger guard
+    blue, dblue, orange, dorange, yellow = 0x2F6FD6, 0x1F4FA0, 0xF08A24, 0xC86A14, 0xF4D03F
     g = Gun("zombie_soaker", "Zombie Soaker")
-    g.box((7, 9, 3), (9, 12, 12.5), "paint", blue, name="body")
-    g.box((6.8, 12, 5), (9.2, 14.8, 11), "paint", orange, name="tank")
-    g.box((6.9, 12.4, 5.5), (7.0, 14.4, 10.5), "lens", 0x7FD4FF, name="tank window")
-    g.box((7.4, 14.8, 6.5), (8.6, 15.4, 7.5), "paint", yellow, name="tank cap")
-    g.box((7.4, 9.9, -1), (8.6, 11.1, 3), "paint", yellow, name="nozzle")
-    g.box((7.65, 10.15, -1.3), (8.35, 10.85, -1), "metal", BLACK, name="nozzle hole")
-    g.box((7.05, 7.6, 0.5), (8.95, 9.2, 5.5), "grip", orange, name="pump")
-    g.box((7.3, 5.4, 9.5), (8.7, 9, 11), "grip", 0x1F4FA0, rot=("x", -22.5, (8, 9, 10.2)), name="grip")
-    g.box((7.55, 7.8, 7.4), (8.45, 8.6, 9.4), "paint", yellow, name="trigger")
-    g.box((7.2, 9.2, 12.5), (8.8, 11.8, 15), "paint", blue, name="rear")
+    g.box((7.1, 9.0, 2.0), (8.9, 11.6, 12.6), "paint", blue, name="body")
+    g.box((7.3, 11.6, 2.4), (8.7, 11.9, 12.2), "paint", blue, name="body top")
+    g.box((7.05, 9.8, 3), (8.95, 10.3, 11.6), "paint", yellow, name="side stripe")
+    g.box((6.9, 11.9, 5.0), (9.1, 14.4, 11.6), "paint", orange, name="tank")
+    g.box((7.1, 14.4, 5.4), (8.9, 14.7, 11.2), "paint", orange, name="tank top")
+    g.box((6.85, 12.3, 5.6), (6.9, 14.0, 10.8), "lens", 0x7FD4FF, name="tank window")
+    g.box((7.4, 14.7, 9.6), (8.6, 15.3, 10.6), "paint", yellow, name="tank cap")
+    g.box((7.5, 9.9, -1.6), (8.5, 10.9, 2.0), "paint", yellow, name="nozzle")
+    g.box((7.35, 9.75, -2.0), (8.65, 11.05, -1.6), "paint", orange, name="nozzle ring")
+    g.box((7.75, 10.15, -2.05), (8.25, 10.65, -2.0), "metal", BLACK, name="nozzle hole")
+    g.box((7.15, 7.6, -0.6), (8.85, 9.2, 4.2), "paint", orange, name="pump")
+    for z in (0.4, 1.4, 2.4):
+        g.box((7.1, 8.0, z), (8.9, 8.8, z + 0.3), "paint", dorange, name=f"pump groove {z}")
+    g.box((7.7, 8.2, 4.2), (8.3, 8.7, 6.6), "metal", STEEL, name="pump rod")
+    guard(g, 8.4, colour=yellow, y=7.2, top=9.0)
+    g.box((7.3, 5.4, 10.2), (8.7, 9, 11.6), "grip", dblue, rot=("x", -22.5, (8, 9, 10.9)), name="grip")
+    g.box((7.25, 9.3, 12.6), (8.75, 11.4, 15.2), "paint", blue, name="rear")
+    g.box((7.2, 9.2, 15.2), (8.8, 11.5, 15.6), "paint", yellow, name="rear cap")
     return g
 
 
 def zombie_zapper():
-    body, coil = 0x2B2740, 0x4FF5FF
+    body, coil, trim = 0x2B2740, 0x4FF5FF, 0x6B6788
     g = Gun("zombie_zapper", "Zombie Zapper")
     g.box((7, 9, 4.5), (9, 11.8, 13), "metal", body, name="body")
+    g.box((7.4, 11.8, 5), (8.6, 12.2, 12.5), "vents", trim, name="top rail")
     g.box((7.05, 9.6, 5), (8.95, 10.6, 12), "vents", 0x1C1A2B, name="side vents")
-    g.box((7.6, 9.8, -2), (8.4, 10.6, 4.5), "glow", coil, glow=True, name="core")
+    g.box((7.3, 9.4, 3.0), (8.7, 11.4, 4.5), "metal", trim, name="emitter housing")
+    g.box((7.6, 9.8, -2), (8.4, 10.6, 3.0), "glow", coil, glow=True, name="core")
     for i, z in enumerate((-1.6, 0.4, 2.4)):
-        g.box((6.6, 8.6, z), (9.4, 11.8, z + 0.6), "metal", 0x6B6788, name=f"coil ring {i}")
+        g.box((6.6, 8.6, z), (9.4, 11.8, z + 0.6), "metal", trim, name=f"coil ring {i}")
         g.box((6.75, 8.75, z + 0.6), (9.25, 11.65, z + 1.1), "glow", coil, glow=True, name=f"coil glow {i}")
-    g.box((7.75, 11.8, 6), (8.25, 13.6, 11), "metal", 0x6B6788, name="fin")
+    g.box((7.7, 11.4, -2.6), (8.3, 11.9, 3.0), "metal", trim, name="top prong")
+    g.box((7.7, 8.5, -2.6), (8.3, 9.0, 3.0), "metal", trim, name="bottom prong")
+    g.box((7.75, 11.45, -3.0), (8.25, 11.85, -2.6), "glow", coil, glow=True, name="top prong tip")
+    g.box((7.75, 8.55, -3.0), (8.25, 8.95, -2.6), "glow", coil, glow=True, name="bottom prong tip")
+    g.box((7.75, 12.2, 6), (8.25, 13.6, 11), "metal", trim, name="fin")
     g.box((7.85, 13.6, 6.5), (8.15, 14.2, 7.2), "glow", coil, glow=True, name="antenna tip")
     g.box((9, 9.4, 7.5), (9.6, 11.2, 11), "glow", 0x9B5CFF, glow=True, name="battery")
+    g.box((8.95, 9.2, 7.2), (9.7, 11.4, 7.5), "metal", trim, name="battery cap")
+    guard(g, 8.8, colour=trim, y=7.6, top=9.0)
     g.box((7.3, 5.4, 10.4), (8.7, 9, 11.8), "grip", GRIPC, rot=("x", -22.5, (8, 9, 11)), name="grip")
     g.box((7.4, 8.4, 13), (8.6, 10.8, 16), "metal", body, name="stock")
+    g.box((7.2, 8.2, 16), (8.8, 11.0, 16.5), "metal", trim, name="butt")
     return g
 
 
@@ -522,12 +638,16 @@ def elder_gun():
     g.box((7.1, 9.1, -0.5), (8.9, 11.7, 4), "prismarine", dark, name="head")
     g.box((7.4, 9.6, -0.65), (8.6, 11.2, -0.5), "glow", eye, glow=True, name="eye")
     g.box((7.8, 10.1, -0.7), (8.2, 10.7, -0.65), "metal", BLACK, name="pupil")
-    for i, (x, y, z) in enumerate(((7.85, 11.7, 1), (7.85, 11.8, 6), (7.85, 11.8, 10), (6.4, 10.2, 2), (9.0, 10.2, 2))):
-        w = 0.6 if i < 3 else 0.6
-        g.box((x, y, z), (x + 0.3 if i < 3 else x + w, y + 1.2 if i < 3 else y + 0.3, z + 0.3), "paint", 0xE9A33B, name=f"spike {i}")
+    for i, (x, y, z) in enumerate(((7.85, 11.7, 1), (7.85, 11.8, 6), (7.85, 11.8, 10))):
+        g.box((x, y, z), (x + 0.3, y + 1.2, z + 0.3), "paint", 0xE9A33B, name=f"spike {i}")
+    for i, x in enumerate((6.4, 9.0)):
+        g.box((x, 10.2, 2), (x + 0.6, 10.5, 2.3), "paint", 0xE9A33B, name=f"side spike {i}")
+        g.box((x if i == 0 else 9.0, 9.6, 7), (6.9 if i == 0 else 9.5, 11.2, 11), "prismarine", dark, name=f"fin {i}")
+    guard(g, 8.0, colour=dark, y=7.6, top=9.0)
     g.box((7.3, 5.4, 10), (8.7, 9, 11.4), "grip", dark, rot=("x", -22.5, (8, 9, 10.7)), name="grip")
     g.box((7.4, 8.4, 13), (8.6, 10.8, 16.5), "prismarine", dark, name="tail")
     g.box((7.6, 10.8, 16.5), (8.4, 12.6, 17.4), "prismarine", prism, name="tail fin")
+    g.box((7.6, 6.6, 16.5), (8.4, 8.4, 17.4), "prismarine", prism, name="tail fin low")
     return g
 
 
@@ -540,28 +660,39 @@ def gold_digger():
     g.box((7.35, 9.35, 2.5), (8.65, 11.45, 4.5), "metal", LIGHT, name="drill mid")
     g.box((7.6, 9.7, 0.8), (8.4, 11.1, 2.5), "metal", LIGHT, name="drill front")
     g.box((7.85, 10.1, -0.5), (8.15, 10.7, 0.8), "metal", 0xF2F4F6, name="drill tip")
-    for i, z in enumerate((3, 5)):
-        g.box((7.0, 9.0, z), (9.0, 11.8, z + 0.4), "gold", dgold, name=f"band {i}")
+    for i, (z, y) in enumerate(((3.0, 11.45), (1.2, 11.1), (3.8, 9.15), (1.8, 9.5))):
+        g.box((7.9, y - 0.2, z), (8.1, y + 0.2, z + 0.6), "metal", STEEL, name=f"flute {i}")
+    for i, z in enumerate((5.4, 6.4)):
+        g.box((7.0, 9.0, z), (9.0, 11.8, z + 0.3), "gold", dgold, name=f"band {i}")
+    guard(g, 8.8, colour=dgold, y=7.6, top=9.0)
     g.box((7.3, 5.4, 10.4), (8.7, 9, 11.8), "grip", 0x3A2A10, rot=("x", -22.5, (8, 9, 11)), name="grip")
     g.box((6.4, 11.8, 9), (9.6, 12.4, 10), "gold", dgold, name="top handle base")
     g.box((7.6, 12.4, 8.5), (8.4, 13.4, 11.5), "grip", 0x3A2A10, name="top handle")
     g.box((7.4, 8.4, 13), (8.6, 10.8, 16), "gold", gold, name="stock")
+    g.box((7.2, 8.2, 16), (8.8, 11.0, 16.5), "gold", dgold, name="butt")
     return g
 
 
 def rainbow_rifle():
+    # a clean white rifle with a rainbow handguard, a glowing light bar and a purple curved magazine
     colours = [0xE53935, 0xFB8C00, 0xFDD835, 0x43A047, 0x1E88E5, 0x8E24AA]
+    white = 0xF2F2F2
     g = Gun("rainbow_rifle", "Rainbow Rifle")
-    g.box((7.6, 9.7, -3), (8.4, 10.5, 3), "metal", 0xF5F5F5, name="barrel")
+    g.box((7.65, 9.8, -5), (8.35, 10.5, 0), "metal", white, name="barrel")
+    g.box((7.5, 9.65, -5.6), (8.5, 10.65, -5), "paint", colours[0], name="muzzle")
     for i, c in enumerate(colours):
-        z = 2 + i * 2
-        g.box((7, 8.6, z), (9, 11.4, z + 2), "paint", c, name=f"stripe {i}")
-    g.box((7.4, 11.4, 5), (8.6, 12.4, 11), "glow", 0xFFFFFF, glow=True, name="light bar")
-    g.box((7.3, 4.8, 9.6), (8.7, 8.6, 11.2), "paint", 0x8E24AA, rot=("x", 22.5, (8, 8.5, 10.4)), name="magazine")
-    g.box((7.3, 5.4, 12.2), (8.7, 8.6, 13.4), "grip", 0x303030, rot=("x", -22.5, (8, 8.4, 12.8)), name="grip")
-    g.box((7.2, 7.4, 14), (8.8, 10.8, 18.5), "paint", 0xF5F5F5, name="stock")
-    g.box((7.3, 7.5, 18.5), (8.7, 10.7, 19), "paint", 0xE53935, name="butt")
+        g.box((7.2, 8.8, i), (8.8, 11.0, i + 1), "paint", c, name=f"band {i}")
+    g.box((7.15, 8.6, 6), (8.85, 11.2, 12.2), "paint", white, name="receiver")
+    g.box((7.4, 11.2, 6.4), (8.6, 11.8, 11.8), "glow", 0xFFFFFF, glow=True, name="light bar")
+    g.box((8.85, 10.2, 7.4), (8.9, 10.9, 10.2), "paint", colours[4], name="ejection port")
+    curve = ("x", 22.5, (8, 7.7, 8.4))
+    g.box((7.2, 7.6, 7.0), (8.8, 8.6, 8.6), "paint", colours[5], name="magazine")
+    g.box((7.2, 5.4, 6.8), (8.8, 7.7, 8.4), "paint", colours[4], rot=curve, name="magazine curve")
+    guard(g, 9.0, colour=0x303030)
+    g.box((7.3, 5.6, 11.0), (8.7, 8.6, 12.4), "grip", 0x303030, rot=("x", -22.5, (8, 8.6, 11.7)), name="grip")
+    stock(g, 12.2, white, material="paint", pad=colours[0], pad_material="paint")
     return g
+
 
 
 class Casing(Gun):
@@ -641,14 +772,22 @@ def write_png(path, rows):
 def main():
     for sub in ("items/zombies", "models/item/zombies", "textures/item/zombies"):
         os.makedirs(os.path.join(ROOT, sub), exist_ok=True)
-    for gun in GUNS + CASINGS:
-        model, rows, size = gun.build()
-        with open(os.path.join(ROOT, "models/item/zombies", gun.name + ".json"), "w") as f:
+    def write(name, model):
+        with open(os.path.join(ROOT, "models/item/zombies", name + ".json"), "w") as f:
             json.dump(model, f, indent=1)
+        with open(os.path.join(ROOT, "items/zombies", name + ".json"), "w") as f:
+            json.dump({"model": {"type": "minecraft:model", "model": f"rainsstreamkit:item/zombies/{name}"}}, f, indent=1)
+
+    for gun in GUNS + CASINGS + [rocket()]:
+        model, rows, size = gun.build()
+        write(gun.name, model)
         write_png(os.path.join(ROOT, "textures/item/zombies", gun.name + ".png"), rows)
-        with open(os.path.join(ROOT, "items/zombies", gun.name + ".json"), "w") as f:
-            json.dump({"model": {"type": "minecraft:model", "model": f"rainsstreamkit:item/zombies/{gun.name}"}}, f, indent=1)
         print(f"{gun.name}: {len(gun.parts)} parts, {WIDTH}x{size} atlas")
+        if gun.name == "rocket_launcher":
+            # the same launcher without its round, and the round alone in the launcher's place for the reload
+            for name, keep in (("rocket_launcher_empty", False), ("rocket_launcher_round", True)):
+                variant = dict(model, elements=[e for e in model["elements"] if (e["name"] in ROCKET_PARTS) == keep])
+                write(name, variant)
 
 
 if __name__ == "__main__":
