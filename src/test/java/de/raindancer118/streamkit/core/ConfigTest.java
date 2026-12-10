@@ -22,6 +22,7 @@ class ConfigTest {
 		assertThat(c.casingSounds).isTrue();
 		assertThat(c.teammateGunSounds).isTrue();
 		assertThat(c.gunVolume).isEqualTo(100);
+		assertThat(c.casingVolume).isEqualTo(100);
 		assertThat(c.casingScale).isEqualTo(1f);
 	}
 
@@ -38,9 +39,10 @@ class ConfigTest {
 	@Test
 	void outOfRangeValuesAreClamped(@TempDir Path dir) throws Exception {
 		Path file = dir.resolve("rainsstreamkit.json");
-		Files.writeString(file, "{\"gunVolume\": 900, \"casingScale\": -3}");
+		Files.writeString(file, "{\"gunVolume\": 900, \"casingVolume\": -5, \"casingScale\": -3}");
 		Config c = Config.load(file);
 		assertThat(c.gunVolume).isEqualTo(200);
+		assertThat(c.casingVolume).isEqualTo(0);
 		assertThat(c.casingScale).isEqualTo(0.5f);
 	}
 }

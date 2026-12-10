@@ -476,7 +476,7 @@ public final class StreamKit implements ClientModInitializer {
 		float pitch = kind.pitch * (0.92f + mc.level.getRandom().nextFloat() * 0.16f);
 		mc.getSoundManager().play(new SimpleSoundInstance(
 				SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(MOD_ID, "casing." + kind.sound)),
-				SoundSource.PLAYERS, (0.25f + 0.35f * strength) * config.gunVolume / 100f, pitch, mc.level.getRandom(), x, y, z));
+				SoundSource.PLAYERS, (0.25f + 0.35f * strength) * config.casingVolume / 100f, pitch, mc.level.getRandom(), x, y, z));
 	}
 
 	private boolean gunFeaturesOn() {

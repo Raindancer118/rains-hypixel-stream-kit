@@ -41,7 +41,7 @@ that made it, also for teammates. The Rocket Launcher keeps Hypixel's own reload
 `assets/rainsstreamkit/licenses/gun-sounds-CREDITS.md`.
 
 Each part has its own switch under Settings, Guns: the models, recoil, reload tilt, casings (yours and teammates',
-plus their size), shot, reload and casing sounds, teammates' sounds and the volume. A sound that is off stays
+plus their size), shot, reload and casing sounds, teammates' sounds, and the volume of guns and casings. A sound that is off stays
 Hypixel's own.
 
 The models are Java block models (open them in Blockbench); `tools/weapons/generate.py` builds them with

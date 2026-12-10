@@ -165,19 +165,24 @@ public final class SettingsScreen extends Screen {
 		toggle(right(), row(3), "Reload sounds", draft.reloadSounds, v -> draft.reloadSounds = v);
 		toggle(left(), row(4), "Casing clinks", draft.casingSounds, v -> draft.casingSounds = v);
 		toggle(right(), row(4), "Teammates' sounds", draft.teammateGunSounds, v -> draft.teammateGunSounds = v);
+		volume(left(), row(5), "Gun volume", draft.gunVolume, v -> draft.gunVolume = v);
+		volume(right(), row(5), "Casing volume", draft.casingVolume, v -> draft.casingVolume = v);
+		if (status.isEmpty()) {
+			status = "§7Sounds that are off stay Hypixel's own";
+		}
+	}
+
+	private void volume(int x, int y, String label, int value, Consumer<Integer> set) {
 		List<Integer> volumes = new ArrayList<>();
 		for (int volume : VOLUMES) {
 			volumes.add(volume);
 		}
-		if (!volumes.contains(draft.gunVolume)) {
-			volumes.add(draft.gunVolume);
+		if (!volumes.contains(value)) {
+			volumes.add(value);
 		}
-		addRenderableWidget(CycleButton.builder((Integer v) -> Component.literal(v + " %"), draft.gunVolume)
+		addRenderableWidget(CycleButton.builder((Integer v) -> Component.literal(v + " %"), value)
 				.withValues(volumes)
-				.create(left(), row(5), 310, 20, Component.literal("Gun volume"), (b, v) -> draft.gunVolume = v));
-		if (status.isEmpty()) {
-			status = "§7Sounds that are off stay Hypixel's own";
-		}
+				.create(x, y, 150, 20, Component.literal(label), (b, v) -> set.accept(v)));
 	}
 
 	private void initOverlays() {
