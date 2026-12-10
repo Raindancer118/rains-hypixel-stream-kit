@@ -49,7 +49,7 @@ abstract class FirstPersonHandsAndItemsRendererMixin {
 		float p = reload.progress();
 		float knock = p >= 0.55f && p <= 0.75f ? (float) Math.sin(Math.PI * (p - 0.55f) / 0.2f) : 0;
 		pose.translate(-0.05f * side * tilt, -0.07f * tilt + 0.03f * knock, 0);
-		pose.rotateDegrees(Axis.ZP, 24 * side * tilt);
+		pose.rotateDegrees(Axis.ZP, -24 * side * tilt);
 		pose.rotateDegrees(Axis.XP, -10 * tilt + 5 * knock);
 	}
 }
