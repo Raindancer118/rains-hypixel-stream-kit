@@ -4,14 +4,20 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import de.raindancer118.streamkit.StreamKit;
+import de.raindancer118.streamkit.mc.CasingRenderer;
 import de.raindancer118.streamkit.mc.Guns;
 import de.raindancer118.streamkit.zombies.Reload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -22,10 +28,27 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 abstract class FirstPersonHandsAndItemsRendererMixin {
+	/** The rocket's length in the hand: 10.4 model units at the launcher's first-person scale of 0.7. */
+	@Unique
+	private static final float ROUND_LENGTH = 10.4f / 16 * 0.7f;
+	@Unique
+	private static final ItemStackRenderState ROUND = new ItemStackRenderState();
+	@Unique
+	private static ItemStack round;
+
+	@Unique
+	private static ItemStack round() {
+		if (round == null) {
+			round = CasingRenderer.model("zombies/rocket_launcher_round");
+		}
+		return round;
+	}
+
 	@Inject(method = "submitArmWithItem", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"))
 	private void rainsstreamkit$gunMotion(CallbackInfo ci, @Local(argsOnly = true) InteractionHand hand,
-			@Local(argsOnly = true) ItemStack stack, @Local(argsOnly = true) PoseStack pose) {
+			@Local(argsOnly = true) ItemStack stack, @Local(argsOnly = true) PoseStack pose,
+			@Local(argsOnly = true) SubmitNodeCollector collector, @Local(argsOnly = true) int light) {
 		StreamKit kit = StreamKit.get();
 		if (kit == null || hand != InteractionHand.MAIN_HAND || Guns.model(stack) == null) {
 			return;
@@ -43,6 +66,23 @@ abstract class FirstPersonHandsAndItemsRendererMixin {
 
 		Reload reload = kit.reload();
 		float tilt = kit.config().reloadTilt ? reload.tilt(partial) : 0;
+		if (Guns.rocketLauncher(stack)) {
+			// the launcher tips its muzzle up and the next rocket is pushed into the front of the tube
+			if (tilt > 0) {
+				pose.translate(0, -0.08f * tilt, 0.04f * tilt);
+				pose.rotateDegrees(Axis.XP, 22 * tilt);
+			}
+			float loaded = mc.player == null ? 1 : Guns.loaded(stack, mc.player);
+			if (loaded > 0 && loaded < 1) {
+				ItemDisplayContext context = side > 0 ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
+				mc.getItemModelResolver().updateForTopItem(ROUND, round(), context, mc.level, mc.player, 0);
+				pose.pushPose();
+				pose.translate(0, 0, -ROUND_LENGTH * (1 - loaded));
+				ROUND.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, 0);
+				pose.popPose();
+			}
+			return;
+		}
 		if (tilt == 0) {
 			return;
 		}

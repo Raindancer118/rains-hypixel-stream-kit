@@ -21,6 +21,7 @@ import de.raindancer118.streamkit.mc.StreamKitHud;
 import de.raindancer118.streamkit.mc.Teammates;
 import de.raindancer118.streamkit.zombies.Boards;
 import de.raindancer118.streamkit.zombies.Casings;
+import de.raindancer118.streamkit.zombies.Rockets;
 import de.raindancer118.streamkit.zombies.GunSounds;
 import de.raindancer118.streamkit.zombies.Recoil;
 import de.raindancer118.streamkit.zombies.Reload;
@@ -96,6 +97,7 @@ public final class StreamKit implements ClientModInitializer {
 	private final Recoil recoil = new Recoil();
 	private final Casings casings = new Casings();
 	private final CasingRenderer casingRenderer = new CasingRenderer();
+	private final Rockets rockets = new Rockets();
 	private volatile boolean inZombies;
 	private final MapScanner mapScanner = new MapScanner();
 	private final BlockTextures blockTextures = new BlockTextures();
@@ -156,7 +158,10 @@ public final class StreamKit implements ClientModInitializer {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> mc.execute(() -> location(null, null, null, null)));
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> shutdown());
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> Commands.register(dispatcher, this));
-		LevelRenderEvents.COLLECT_SUBMITS.register(context -> casingRenderer.submit(context, casings));
+		LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
+			casingRenderer.submit(context, casings);
+			casingRenderer.submit(context, rockets);
+		});
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "hud"), new StreamKitHud(this));
 
 		HypixelModAPI api = HypixelModAPI.getInstance();
@@ -216,8 +221,10 @@ public final class StreamKit implements ClientModInitializer {
 			recoil.tick();
 			if (inZombies) {
 				casings.tick(CasingRenderer.world(), this::tink);
+				rockets.tick(CasingRenderer.solid());
 			} else {
 				casings.clear();
+				rockets.clear();
 			}
 			if (weaponModels.active()) {
 				ItemStack held = player.getInventory().getSelectedItem();
@@ -434,6 +441,12 @@ public final class StreamKit implements ClientModInitializer {
 		if (GunSounds.ejects(play, config) && mc.level.getEntity(play.shooter()) instanceof Player shooter) {
 			eject(mc, shooter, play.gun());
 		}
+		if (play.shot() && "rocket_launcher".equals(play.gun()) && mc.level.getEntity(play.shooter()) instanceof Player shooter) {
+			rockets.fired(shooter.getId(), mc.level.getGameTime());
+			if (weaponModels.active()) {
+				launch(mc, shooter);
+			}
+		}
 		if (!GunSounds.swaps(play, config)) {
 			return false;
 		}
@@ -468,6 +481,19 @@ public final class StreamKit implements ClientModInitializer {
 		casings.eject(kind, at.x, at.y, at.z, velocity.x, velocity.y, velocity.z, shooter.getYRot(), random.nextLong(), config.casingScale);
 	}
 
+	/** The rocket leaves the launcher's muzzle along the line of sight. */
+	private void launch(Minecraft mc, Player shooter) {
+		double yaw = Math.toRadians(shooter.getYRot());
+		double side = shooter.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
+		Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw)).scale(side);
+		Vec3 look = shooter.getViewVector(1f);
+		boolean firstPerson = shooter == mc.player && mc.options.getCameraType().isFirstPerson();
+		Vec3 at = shooter.getEyePosition().add(look.scale(firstPerson ? 1.1 : 1.0)).add(right.scale(firstPerson ? 0.3 : 0.35))
+				.add(0, firstPerson ? -0.2 : -0.3, 0);
+		Vec3 velocity = look.scale(1.6);
+		rockets.launch(at.x, at.y, at.z, velocity.x, velocity.y, velocity.z, shooter.getYRot(), shooter.getXRot());
+	}
+
 	private void tink(Casings.Kind kind, double x, double y, double z, float strength) {
 		Minecraft mc = Minecraft.getInstance();
 		if (!config.casingSounds) {
@@ -481,6 +507,10 @@ public final class StreamKit implements ClientModInitializer {
 
 	private boolean gunFeaturesOn() {
 		return weaponModels.active() || config.casings || config.gunSounds || config.reloadSounds;
+	}
+
+	public Rockets rockets() {
+		return rockets;
 	}
 
 	public Casings casings() {

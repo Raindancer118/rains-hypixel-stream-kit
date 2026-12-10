@@ -33,7 +33,8 @@ public class WeaponModelsPreviewTest implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
 		StreamKit mod = StreamKit.get();
 		context.runOnClient(client -> {
-			for (String model : WeaponModels.ALL) {
+			for (String model : Stream.concat(WeaponModels.ALL.stream(), Stream.of("rainsstreamkit:zombies/rocket",
+					"rainsstreamkit:zombies/rocket_launcher_empty", "rainsstreamkit:zombies/rocket_launcher_round")).toList()) {
 				Identifier id = Identifier.parse(model);
 				if (client.getModelManager().getItemModel(id) instanceof MissingItemModel) {
 					throw new AssertionError("Gun model did not load: " + id);
@@ -92,6 +93,7 @@ public class WeaponModelsPreviewTest implements FabricClientGameTest {
 			world.getServer().runCommand("item replace entity @a hotbar.1 with minecraft:stone_hoe");
 			context.waitTicks(10);
 			shotSoundKicksTheGun(context, mod);
+			rocketLeavesAndComesBackOnReload(context, world, mod);
 			if (System.getenv("RSK_CASING_DEMO") != null) {
 				casingDemo(context, world, mod);
 			}
@@ -142,6 +144,51 @@ public class WeaponModelsPreviewTest implements FabricClientGameTest {
 		casingsFlyAndLand(context, mod);
 		context.runOnClient(client -> mod.location(null, null, null, null));
 		context.waitTicks(10);
+	}
+
+	/** The rocket flies out with the shot, the tube stays empty, and the next one slides in late in the reload. */
+	private static void rocketLeavesAndComesBackOnReload(ClientGameTestContext context, TestSingleplayerContext world, StreamKit mod) {
+		context.runOnClient(client -> {
+			mod.location("ARCADE", "ZOMBIES_DEAD_END", "Dead End", "gametest");
+			client.player.getInventory().setSelectedSlot(6);
+			client.player.setXRot(-5);
+		});
+		context.waitTicks(40);
+		fire(context, mod, SoundEvents.IRON_GOLEM_HURT);
+		context.runOnClient(client -> {
+			if (mod.rockets().flights().size() != 1) {
+				throw new AssertionError("The shot did not launch a rocket: " + mod.rockets().flights().size());
+			}
+			assertLauncher(client, "rocket_launcher_empty", "after the shot");
+		});
+		context.waitTicks(2);
+		context.takeScreenshot("rsk_rocket_flying");
+		world.getServer().runCommand("item replace entity @a hotbar.6 with minecraft:stone_shovel[damage=40]");
+		context.waitTicks(4);
+		context.runOnClient(client -> assertLauncher(client, "rocket_launcher_empty", "early in the reload"));
+		world.getServer().runCommand("item replace entity @a hotbar.6 with minecraft:stone_shovel[damage=16]");
+		context.waitTicks(6);
+		context.runOnClient(client -> {
+			float loaded = de.raindancer118.streamkit.mc.Guns.loaded(client.player.getMainHandItem(), client.player);
+			if (loaded <= 0 || loaded >= 1) {
+				throw new AssertionError("The rocket is not sliding in late in the reload: " + loaded);
+			}
+		});
+		context.takeScreenshot("rsk_rocket_reload");
+		world.getServer().runCommand("item replace entity @a hotbar.6 with minecraft:stone_shovel");
+		context.waitTicks(4);
+		context.runOnClient(client -> {
+			assertLauncher(client, "rocket_launcher", "after the reload");
+			mod.location(null, null, null, null);
+		});
+		context.waitTicks(10);
+	}
+
+	private static void assertLauncher(Minecraft client, String model, String when) {
+		Identifier shown = de.raindancer118.streamkit.mc.Guns.model(client.player.getMainHandItem(), client.player);
+		if (shown == null || !shown.getPath().equals("zombies/" + model)) {
+			throw new AssertionError("Launcher shows " + shown + " " + when + ", expected " + model);
+		}
 	}
 
 	/** Pistol, rifle and shotgun fire with their real Hypixel sounds; each throws one casing that lands on the floor. */

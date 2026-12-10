@@ -4,6 +4,8 @@ import de.raindancer118.streamkit.StreamKit;
 import de.raindancer118.streamkit.zombies.WeaponModels;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.ItemOwner;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -14,6 +16,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class Guns {
 	private static final Map<Item, String> IDS = new ConcurrentHashMap<>();
 	private static final Map<String, Identifier> MODELS = new ConcurrentHashMap<>();
+
+	private static final String ROCKET_LAUNCHER = "rocket_launcher";
+	private static final Identifier EMPTY_LAUNCHER = Identifier.parse("rainsstreamkit:zombies/rocket_launcher_empty");
 
 	private Guns() {
 	}
@@ -26,6 +31,25 @@ public final class Guns {
 		}
 		String gun = kit.weaponModels().modelFor(itemId(stack));
 		return gun == null ? null : MODELS.computeIfAbsent(gun, Identifier::parse);
+	}
+
+	/** Like {@link #model(ItemStack)}, but a Rocket Launcher whose rocket has left shows its empty tube. */
+	public static Identifier model(ItemStack stack, ItemOwner owner) {
+		Identifier model = model(stack);
+		LivingEntity holder = owner == null ? null : owner.asLivingEntity();
+		if (model == null || holder == null || !ROCKET_LAUNCHER.equals(gun(stack))) {
+			return model;
+		}
+		return loaded(stack, holder) < 1 ? EMPTY_LAUNCHER : model;
+	}
+
+	/** How far the holder's next rocket is in the tube, 0 to 1. */
+	public static float loaded(ItemStack stack, LivingEntity holder) {
+		return StreamKit.get().rockets().loaded(holder.getId(), stack.getDamageValue(), holder.level().getGameTime());
+	}
+
+	public static boolean rocketLauncher(ItemStack stack) {
+		return ROCKET_LAUNCHER.equals(gun(stack));
 	}
 
 	/** The Zombies gun this stack would be, like {@code pistol}, or null; callers check that a game is on. */
