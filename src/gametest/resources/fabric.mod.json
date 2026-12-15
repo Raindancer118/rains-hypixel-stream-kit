@@ -8,7 +8,8 @@
 		"fabric-client-gametest": [
 			"de.raindancer118.streamkit.gametest.StreamKitStartupTest",
 			"de.raindancer118.streamkit.gametest.RealMapPreviewTest",
-			"de.raindancer118.streamkit.gametest.WeaponModelsPreviewTest"
+			"de.raindancer118.streamkit.gametest.WeaponModelsPreviewTest",
+			"de.raindancer118.streamkit.gametest.ZombiesGateGameTest"
 		]
 	},
 	"depends": {

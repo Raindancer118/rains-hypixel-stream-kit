@@ -92,5 +92,7 @@ java {
 tasks.matching { it.name == 'runClientGameTest' }.configureEach {
 	environment 'ALSOFT_DRIVERS', 'null'
 	systemProperty 'rainsstreamkit.overlayPort', '25590'
+	// gametests stage Zombies in singleplayer, which is not Hypixel
+	systemProperty 'rainsstreamkit.assumeHypixel', 'true'
 	timeout = java.time.Duration.ofMinutes(8)
 }
