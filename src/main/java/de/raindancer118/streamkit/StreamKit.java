@@ -29,6 +29,7 @@ import de.raindancer118.streamkit.zombies.Recoil;
 import de.raindancer118.streamkit.zombies.Reload;
 import de.raindancer118.streamkit.zombies.ShotTracker;
 import de.raindancer118.streamkit.zombies.WeaponModels;
+import de.raindancer118.streamkit.zombies.ZombiesGate;
 import de.raindancer118.streamkit.zombies.ZombiesModule;
 import de.raindancer118.streamkit.zombies.map.MapLibrary;
 import de.raindancer118.streamkit.zombies.map.Terrain;
@@ -49,6 +50,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -188,8 +191,13 @@ public final class StreamKit implements ClientModInitializer {
 	/** Hypixel's location packet: where the player is now, all null once disconnected. */
 	public void location(String serverType, String mode, String map, String server) {
 		boolean wasIn = zombies.inGame();
+		if (!onHypixel()) {
+			// a non-Hypixel server speaking the location channel counts as being nowhere
+			serverType = mode = map = server = null;
+		}
+		boolean zombiesGame = ZombiesGate.zombiesGame(serverType != null, serverType, mode);
 		zombies.location(serverType, mode, map, server);
-		inZombies = serverType != null && mode != null && mode.toUpperCase().startsWith("ZOMBIES");
+		inZombies = zombiesGame;
 		weaponModels.active(inZombies && config.weaponModels);
 		if (inZombies && map != null) {
 			maps.enter(map);
@@ -198,11 +206,22 @@ public final class StreamKit implements ClientModInitializer {
 		}
 		lastSidebar = List.of();
 		lastHealth = -1;
-		if (!wasIn && serverType != null && mode != null && mode.toUpperCase().startsWith("ZOMBIES") && config.obsEnabled && config.obsStartReplayBuffer) {
+		if (!wasIn && zombiesGame && config.obsEnabled && config.obsStartReplayBuffer) {
 			obs().replayBufferActive()
 					.thenCompose(active -> active ? CompletableFuture.completedFuture(null) : obs().startReplayBuffer())
 					.exceptionally(e -> null);
 		}
+	}
+
+	/** Hypixel by the address typed in or by the brand it reports, so a proxy or tunnel still counts. */
+	private static boolean onHypixel() {
+		if (Boolean.getBoolean("rainsstreamkit.assumeHypixel")) {
+			return true;
+		}
+		Minecraft mc = Minecraft.getInstance();
+		ServerData server = mc.getCurrentServer();
+		ClientPacketListener connection = mc.getConnection();
+		return ZombiesGate.hypixel(server == null ? null : server.ip, connection == null ? null : connection.serverBrand());
 	}
 
 	private void tick(Minecraft mc) {
@@ -256,7 +275,7 @@ public final class StreamKit implements ClientModInitializer {
 				lastHealth = player.getHealth();
 				zombies.health(player.getHealth(), player.getMaxHealth());
 			}
-			if (tick % 5 == 0) {
+			if (inZombies && tick % 5 == 0) {
 				List<String> lines = Sidebar.read(mc.level);
 				if (!lines.equals(lastSidebar)) {
 					lastSidebar = lines;
